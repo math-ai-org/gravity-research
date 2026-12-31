@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>On Complex Tensor Geometry of Information and Gravity</title>
+  <meta name="description" content="Finite spin Hamiltonians, their classical Einstein–scalar limit, and the accompanying numerical checks and Lean proofs.">
+  <meta name="citation_author" content="Math-AI">
+  <meta name="citation_title" content="On Complex Tensor Geometry of Information and Gravity">
+  <meta name="citation_publication_date" content="2026/12/30">
+  <meta name="citation_pdf_url" content="https://math-ai-org.github.io/gravity-research/gravity.pdf">
+  <meta property="og:title" content="On Complex Tensor Geometry of Information and Gravity"/>
+  <meta property="og:description" content="Finite spin Hamiltonians, their classical Einstein–scalar limit, and the accompanying numerical checks and Lean proofs."/>
+  <meta property="og:type" content="website"/>
+  <meta property="og:url" content="https://math-ai-org.github.io/gravity-research/"/>
+  <link rel="canonical" href="https://math-ai-org.github.io/gravity-research/">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230A0A0A'/%3E%3Ctext x='50' y='55' font-family='Arial,sans-serif' font-size='44' font-weight='700' fill='white' text-anchor='middle' dominant-baseline='central'%3EGR%3C/text%3E%3C/svg%3E" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet" />
+  <style>
+    :root{
+      --bg:#FFFFFF; --bg-subtle:#F7F7F5; --bg-subtle-2:#EFEFEC;
+      --ink:#0A0A0A; --ink-2:#3A3A3A; --ink-3:#6B6B6B; --line:#E7E7E3;
+      --d-bg:#0A0A0A; --d-ink:#FFFFFF; --d-ink-2:rgba(255,255,255,.62);
+      --d-ink-3:rgba(255,255,255,.42); --d-line:rgba(255,255,255,.14);
+      --nav-h:68px; --maxw:1120px; --readw:1120px; --ease:cubic-bezier(.22,.61,.36,1);
+      --primary-color:#0A0A0A; --accent-color:#0A0A0A; --content-bg:#F7F7F5;
+      --border-color:#E7E7E3; --text-main:#3A3A3A; --text-on-primary:#FFFFFF;
+      --link-color:#0A0A0A; --link-hover-color:#0A0A0A; --primary-color-rgb:10,10,10; --link-color-rgb:10,10,10;
+    }
+    *,*::before,*::after{box-sizing:border-box}
+    html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+    body{margin:0;font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      background:var(--bg);color:var(--ink);line-height:1.6;overflow-x:hidden;display:flex;flex-direction:column;min-height:100vh;
+      text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+    a{color:inherit;text-decoration:none} img{max-width:100%;display:block} ::selection{background:var(--ink);color:var(--bg)}
+    body.nav-open{overflow:hidden}
+    .container{width:100%;max-width:var(--maxw);margin:0 auto;padding-inline:clamp(1.25rem,5vw,3rem)}
+    .section.content-section .container{max-width:var(--readw)}
+    /* Nav */
+    .navbar{position:fixed;inset:0 0 auto 0;z-index:200;height:var(--nav-h);display:flex;align-items:center;background:transparent;
+      border-bottom:1px solid transparent;transition:background .4s var(--ease),border-color .4s var(--ease),backdrop-filter .4s var(--ease)}
+    .navbar>.container{display:flex;align-items:center;justify-content:space-between}
+    .navbar-brand{display:flex;align-items:center;position:relative;z-index:160;min-height:auto}
+    .navbar-brand .navbar-item{font-family:'Inter',system-ui,sans-serif;font-weight:600;font-size:1.05rem;letter-spacing:.14em;
+      text-transform:uppercase;color:var(--d-ink);padding:0;background:transparent!important;transition:color .4s var(--ease)}
+    .navbar-menu{display:flex;box-shadow:none;background:transparent;padding:0} .navbar-end{display:flex;align-items:center;gap:1.8rem;margin-left:auto}
+    .navbar-menu .navbar-item{position:relative;font-size:.78rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;
+      color:var(--d-ink-2);padding:.25rem 0;background:transparent!important;transition:color .25s var(--ease)}
+    .navbar-menu .navbar-item::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:1px;background:currentColor;
+      transform:scaleX(0);transform-origin:left;transition:transform .3s var(--ease)}
+    .navbar-menu .navbar-item:hover{color:var(--d-ink)} .navbar-menu .navbar-item:hover::after{transform:scaleX(1)}
+    .navbar.is-scrolled{background:rgba(255,255,255,.82);backdrop-filter:saturate(180%) blur(20px);
+      -webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom-color:var(--line)}
+    .navbar.is-scrolled .navbar-brand .navbar-item{color:var(--ink)}
+    .navbar.is-scrolled .navbar-menu .navbar-item{color:var(--ink-3)}
+    .navbar.is-scrolled .navbar-menu .navbar-item:hover{color:var(--ink)}
+    .navbar-burger{display:none;position:relative;width:44px;height:44px;margin:0;background:none;border:0;cursor:pointer}
+    .navbar-burger span{position:absolute;left:13px;width:18px;height:1.5px;background:var(--d-ink);
+      transition:transform .35s var(--ease),opacity .2s var(--ease),background .4s var(--ease)}
+    .navbar-burger span:nth-child(1){top:18px} .navbar-burger span:nth-child(2){top:23px} .navbar-burger span:nth-child(3){top:28px}
+    .navbar.is-scrolled .navbar-burger span{background:var(--ink)}
+    .navbar-burger.is-active span{background:var(--d-ink)!important}
+    .navbar-burger.is-active span:nth-child(1){top:23px;transform:rotate(45deg)}
+    .navbar-burger.is-active span:nth-child(2){opacity:0}
+    .navbar-burger.is-active span:nth-child(3){top:23px;transform:rotate(-45deg)}
+
+    /* Hero */
+    .hero{position:relative;background:var(--d-bg);color:var(--d-ink);overflow:hidden;padding-top:var(--nav-h);
+      min-height:62vh;min-height:62svh;display:flex;align-items:center}
+    .hero::before{content:"";position:absolute;inset:0;
+      background-image:linear-gradient(to right,rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(to bottom,rgba(255,255,255,.045) 1px,transparent 1px);
+      background-size:64px 64px;-webkit-mask-image:radial-gradient(ellipse 85% 75% at 50% 40%,#000 25%,transparent 78%);
+      mask-image:radial-gradient(ellipse 85% 75% at 50% 40%,#000 25%,transparent 78%)}
+    .hero::after{content:"";position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);width:80vw;height:80vw;
+      max-width:1000px;max-height:1000px;background:radial-gradient(circle,rgba(255,255,255,.11),transparent 62%);pointer-events:none}
+    .hero-body{position:relative;z-index:1;width:100%;padding-block:clamp(2.5rem,7vh,4.5rem)}
+    .hero .title{font-family:'Inter',system-ui,sans-serif;font-weight:500;letter-spacing:-.035em;line-height:1.02;
+      color:var(--d-ink);font-size:clamp(2.4rem,6vw,4.6rem);margin-bottom:0}
+    .hero .subtitle a,.authors-list a{color:var(--d-ink);border-bottom:1px solid var(--d-line)}
+    .hero .subtitle a:hover,.authors-list a:hover{border-bottom-color:var(--d-ink)}
+    .authors-list{font-size:1.02rem;line-height:1.7;margin-top:1.6rem;color:var(--d-ink-2);font-weight:500}
+    .affiliations{font-size:.78rem;letter-spacing:.16em;text-transform:uppercase;color:var(--d-ink-3);margin-top:.7rem}
+    .project-links{margin-top:1.6rem}
+    .project-links a{color:var(--d-ink-2);font-size:1.2rem;margin:0 .55rem;transition:color .2s var(--ease),transform .2s var(--ease)}
+    .project-links a:hover{color:var(--d-ink);transform:translateY(-2px)}
+    /* Sections / body */
+    .section.content-section{padding-block:clamp(3.5rem,8vh,6rem);border-bottom:1px solid var(--line)}
+    .section.content-section:nth-child(even){background:var(--bg-subtle)}
+    .section.content-section:last-of-type{border-bottom:none}
+    .section-title,.title.is-3.section-title{font-family:'Inter',system-ui,sans-serif;font-weight:600;letter-spacing:-.03em;line-height:1.1;
+      color:var(--ink);font-size:clamp(1.7rem,3.6vw,2.3rem);margin-bottom:1.75rem!important;text-align:left!important}
+    .content{max-width:var(--readw);margin:0 auto;line-height:1.8;font-size:1.06rem;color:var(--ink-2)}
+    .content .title.is-4,.title.is-4,.content h3{font-family:'Inter',system-ui,sans-serif;font-weight:600;letter-spacing:-.02em;color:var(--ink);font-size:1.3rem;margin:2.1rem 0 1rem}
+    .content .title.is-5,.title.is-5,.content h4{font-family:'Inter',system-ui,sans-serif;font-weight:600;color:var(--ink);font-size:1.12rem;margin:1.6rem 0 .6rem;line-height:1.3}
+    .content p{margin-bottom:1.2rem;color:var(--ink-2)} .content strong{color:var(--ink);font-weight:600}
+    .content a{color:var(--ink);border-bottom:1px solid var(--ink-3);font-weight:500;transition:border-color .2s var(--ease)}
+    .content a:hover{border-bottom-color:var(--ink)}
+    .content figure{margin:1.75rem auto;text-align:center;max-width:100%}
+    .content figure img,figure img{margin:0 auto .6rem}
+    figcaption,.content figcaption{color:var(--ink-3);font-size:.85rem;line-height:1.6;max-width:820px;margin:.4rem auto 0}
+    .math-block{margin:1.6rem 0;overflow-x:auto;text-align:center}
+    .content pre,pre{background:var(--d-bg);color:#E7E7E3;border:1px solid var(--line);border-radius:12px;padding:1.2em 1.3em;overflow:auto;font-size:.9rem;margin:1.4rem 0;line-height:1.65}
+    code{background:var(--bg-subtle-2);color:var(--ink);padding:.16em .4em;border-radius:5px;font-size:85%}
+    pre code{background:transparent;color:inherit;padding:0;font-size:inherit}
+    .button{display:inline-flex;align-items:center;gap:.5rem;padding:.6rem 1.1rem;border:1px solid var(--ink);border-radius:100px;
+      background:transparent;color:var(--ink);font-family:inherit;font-size:.72rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;
+      cursor:pointer;transition:background .2s var(--ease),color .2s var(--ease);margin:.25rem}
+    .button:hover,.button.is-primary,.button.is-success{background:var(--ink);color:var(--bg)!important;border-color:var(--ink)}
+
+    /* Footer */
+    .footer{background:var(--d-bg);color:var(--d-ink-2);padding-block:clamp(2.5rem,5vw,4rem);margin-top:auto;border-top:1px solid var(--d-line)}
+    .footer .content{max-width:var(--maxw);color:var(--d-ink-2)}
+    .footer .content p:first-child{font-size:.78rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;margin-bottom:1rem;line-height:2.1}
+    .footer a{color:var(--d-ink-2);font-weight:600;transition:color .2s var(--ease)} .footer a:hover{color:var(--d-ink)}
+    .footer .content p:last-child{font-size:.85rem;color:var(--d-ink-3);letter-spacing:0;text-transform:none;font-weight:400}
+
+    @media(max-width:820px){
+      .navbar-burger{display:block}
+      .navbar-menu{position:fixed;inset:0;background:var(--d-bg);flex-direction:column;justify-content:center;align-items:center;gap:1.5rem;
+        opacity:0;visibility:hidden;transform:translateY(-8px);z-index:150;transition:opacity .4s var(--ease),transform .4s var(--ease),visibility .4s}
+      .navbar-menu.is-active{opacity:1;visibility:visible;transform:none}
+      .navbar-end{flex-direction:column;gap:1.5rem;margin-left:0}
+      .navbar-menu .navbar-item{font-family:'Inter',system-ui,sans-serif;font-size:1.4rem;font-weight:500;letter-spacing:-.01em;text-transform:none}
+      .navbar-menu .navbar-item::after{display:none}
+    }
+    @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} }
+  </style>
+  <style>
+    html{scroll-padding-top:var(--nav-h)}
+    h1,h2,p{margin:0}
+    .content p:last-child{margin-bottom:0}
+    .math{white-space:nowrap}
+    sup{line-height:0}
+    @media(min-width:720px){header.hero .title{font-size:min(6.25vw,4.45rem)}}
+    @media(max-width:455px){.hero .project-links{display:grid;grid-template-columns:repeat(2,max-content)}.hero .project-links a{justify-content:center}}
+    .hero .affiliations{color:var(--d-ink-2)}
+    .navbar.is-scrolled .navbar-menu a.navbar-item{color:var(--ink-2)}
+    .navbar.is-scrolled .navbar-menu a.navbar-item:hover{color:var(--ink)}
+    .footer .content p:first-child{color:var(--d-ink-2)}
+    .footer .content p:last-child{color:var(--d-ink-2)}
+    .content figure{margin:2rem 0 0;text-align:left}
+    .content figcaption{max-width:none;margin:1rem 0 0;color:#626262}
+    .legend{display:flex;gap:clamp(1rem,5vw,4rem);border-block:1px solid var(--line);margin-bottom:2rem}
+    .legend button{display:grid;grid-template-columns:2rem 1fr;align-items:center;gap:.4rem .7rem;
+      color:var(--ink);background:none;border:0;font:500 .85rem var(--mono);padding:1rem 0;cursor:pointer;text-align:left}
+    .legend svg{width:2rem;height:10px}
+    .legend .peak{grid-column:1 / -1;color:var(--ink-2);font:400 .96rem 'Inter',system-ui,sans-serif;white-space:nowrap}
+    .peak sup{font-size:.72em}
+    .plot{position:relative;margin:0 .9rem 2.8rem 3.7rem;height:clamp(15rem,28vw,21rem)}
+    .plot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+    figure polyline,figure line{fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+    .m5{stroke-dasharray:8 4}
+    .m8{stroke-dasharray:1 4;stroke-linecap:round}
+    .legend button,.plot polyline{transition:opacity .18s ease}
+    .legend button[aria-pressed="false"]{opacity:.53}
+    .plot polyline.muted{opacity:.09}
+    .plot .tick,.plot .axis{position:absolute;font:.76rem var(--mono);color:var(--ink-2)}
+    .plot .tick{width:100%;border-top:1px solid var(--line)}
+    .tick span{position:absolute;right:calc(100% + .7rem);transform:translateY(-50%)}
+    .plot .axis{top:calc(100% + .6rem);transform:translateX(-50%)}
+    @media(max-width:820px){
+      .navbar.is-scrolled{backdrop-filter:none;-webkit-backdrop-filter:none;transition:none}
+      .navbar.is-scrolled:has(.navbar-menu:not(.is-active)){background:var(--bg)}
+      .nav-open .navbar.is-scrolled .navbar-item,.nav-open .navbar.is-scrolled .navbar-menu a.navbar-item{color:white}
+      .navbar-menu{overflow:auto;padding-block:var(--nav-h)}
+      .navbar-end{margin-block:auto}
+      .legend{justify-content:space-between;gap:.4rem}
+      .legend button{grid-template-columns:1.4rem 1fr;font-size:.75rem;gap:.45rem}
+      .legend svg{width:1.4rem}
+      .legend .peak{font-size:.86rem}
+      .content pre{font-size:.74rem}
+    }
+    @media(max-height:500px) and (max-width:820px){.navbar-end{gap:.25rem}.navbar-menu{justify-content:flex-start}}
+  </style>
+  <style id="yz-editorial">
+    /* ===== Editorial overlay, shared by every project page. Keep it last in <head>. ===== */
+    :root{--ink-2:#3D3D3D;--ink-3:#757575;--line:#E5E5E1;--d-ink-2:rgba(255,255,255,.68);--d-ink-3:rgba(255,255,255,.44);
+      --d-line:rgba(255,255,255,.16);--mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+    a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid currentColor;outline-offset:4px;border-radius:2px}
+
+    /* Nav */
+    .navbar:not(.is-scrolled){background:rgba(10,10,10,.9)}
+    .navbar.is-scrolled{background:rgba(255,255,255,.86)}
+    .navbar-brand .navbar-item{font-family:inherit;font-weight:600;font-size:1rem;letter-spacing:-.01em;text-transform:none}
+    .navbar-menu .navbar-item{font-family:var(--mono);font-size:.74rem;font-weight:400;letter-spacing:.06em;text-transform:uppercase}
+    .navbar-menu .navbar-item::after{display:none}
+
+    /* Hero: left-aligned, as tall as its content */
+    .hero{display:block;min-height:0;padding-top:calc(var(--nav-h) + clamp(3rem,9vh,6.5rem));padding-bottom:clamp(3rem,8vh,5.5rem)}
+    .hero::before{background-size:72px 72px;-webkit-mask-image:linear-gradient(to bottom,#000 0%,transparent 78%);
+      mask-image:linear-gradient(to bottom,#000 0%,transparent 78%)}
+    .hero::after{display:none}
+    .hero-body{padding-block:0}
+    .hero .container,.hero .has-text-centered{text-align:left!important}
+    .hero .title{font-family:inherit;font-weight:500;letter-spacing:-.045em;line-height:1;font-size:clamp(2.4rem,6.4vw,5.2rem);
+      max-width:17em;margin-left:0;margin-right:0;text-wrap:balance}
+    .hero .subtitle.is-hero-subtitle{font-size:clamp(1.1rem,1.9vw,1.45rem);line-height:1.38;letter-spacing:-.012em;max-width:34em;margin:1.6rem 0 0}
+    .hero .subtitle .highlight{font-weight:400}
+    .hero .subtitle.is-4,.hero .subtitle.is-5{font-weight:400}
+    .hero .eyebrow{font-family:var(--mono);font-size:.72rem;letter-spacing:.08em}
+    .authors-list{font-weight:400;color:var(--d-ink);max-width:60rem;margin-top:1.8rem}
+    .affiliations{font-family:var(--mono);font-size:.7rem;letter-spacing:.06em;line-height:1.9;margin-top:.6rem}
+    .project-links{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1.8rem}
+    .project-links a{display:inline-flex;align-items:center;margin:0;padding:.62rem 1.05rem;border:1px solid var(--d-line);border-radius:999px;
+      font-size:0;color:var(--d-ink);transition:background .2s var(--ease),color .2s var(--ease),border-color .2s var(--ease)}
+    .project-links a::after{content:attr(aria-label);font-size:.88rem;font-weight:500;line-height:1.2}
+    .project-links a i{display:none}
+    .project-links a:hover{transform:none;border-color:var(--d-ink)}
+    .project-links a:first-child{background:var(--d-ink);color:var(--d-bg);border-color:var(--d-ink)}
+    .project-links a:first-child:hover{background:transparent;color:var(--d-ink)}
+    .hero-links{justify-content:flex-start}
+    .hero-links .button{font-size:.88rem}
+    .pill{font-family:var(--mono);font-size:.68rem;font-weight:400;letter-spacing:.06em;margin:.22rem .35rem .22rem 0}
+
+    /* Sections: white throughout, a numbered label over each title */
+    body{counter-reset:yz-section}
+    .section.content-section{counter-increment:yz-section;padding-block:clamp(3rem,7vh,5rem);border-bottom:0}
+    .section.content-section:nth-child(even){background:var(--bg)}
+    .section.content-section:nth-child(even) :is(.notification,.message,.has-background-light){background:var(--bg-subtle)!important}
+    .section-title,.title.is-3.section-title{font-family:inherit;font-weight:500;letter-spacing:-.035em;line-height:1.08;
+      font-size:clamp(1.6rem,3vw,2.2rem);border-top:1px solid var(--ink);padding-top:1.1rem}
+    .section-title::before{content:counter(yz-section,decimal-leading-zero);display:block;font-family:var(--mono);font-size:.72rem;
+      font-weight:400;letter-spacing:.08em;color:var(--ink-3);margin-bottom:.8rem}
+    .content .title.is-4,.title.is-4,.content h3{font-family:inherit;font-weight:500;letter-spacing:-.025em;font-size:1.35rem}
+    .content .title.is-5,.title.is-5,.content h4{font-family:inherit;font-weight:600;letter-spacing:-.01em}
+    .content a{font-weight:400}
+    .content img{border-radius:10px}
+    .content pre,pre,code{font-family:var(--mono)}
+    .content pre,pre{border-radius:10px;font-size:.84rem}
+    .content p.has-text-centered:has(> .button){text-align:left!important}
+    table.table th,.table th{background:transparent;font-weight:500;border-bottom:1px solid var(--ink)}
+    .table-container,.box,.pillar-box,.book-item,.diagram-container{border-radius:10px}
+    .pillar-box:hover,.book-item:hover{transform:none;box-shadow:none}
+    .button{padding:.62rem 1.05rem;font-size:.88rem;font-weight:500;letter-spacing:0;text-transform:none;margin:.25rem .4rem .25rem 0}
+    .button .icon{display:none}
+
+    /* Footer */
+    .footer .content,.footer .has-text-centered{text-align:left!important}
+    .footer .content p:first-child{font-family:var(--mono);font-size:.72rem;font-weight:400;letter-spacing:.06em}
+    .footer a{font-weight:400}
+    .footer .content p:last-child{font-family:var(--mono);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase}
+
+    @media(max-width:820px){
+      .navbar-brand{width:100%;justify-content:space-between}
+      .navbar-menu .navbar-item{font-family:inherit;font-size:1.7rem;font-weight:500;letter-spacing:-.035em;text-transform:none}
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar" aria-label="Main">
+    <div class="container">
+      <div class="navbar-brand">
+        <a class="navbar-item" href="#top">Gravity Research</a>
+        <button type="button" class="navbar-burger" aria-label="Menu" aria-controls="navbarMenu" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+      <div id="navbarMenu" class="navbar-menu">
+        <div class="navbar-end">
+          <a href="#abstract" class="navbar-item">Abstract</a>
+          <a href="#results" class="navbar-item">Results</a>
+          <a href="#verification" class="navbar-item">Verification</a>
+          <a href="#citation" class="navbar-item">Citation</a>
+          <a href="https://yifzhang.com/projects/" class="navbar-item">Projects</a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <header class="hero" id="top">
+    <div class="hero-body"><div class="container">
+      <h1 class="title">On Complex Tensor Geometry of Information and Gravity</h1>
+      <div class="authors-list"><a href="https://github.com/math-ai-org">Math-AI</a></div>
+      <div class="affiliations">December 30, 2026 &nbsp;·&nbsp; Preprint</div>
+      <div class="project-links">
+        <a href="gravity.pdf" aria-label="Paper PDF">Paper PDF</a>
+        <a href="https://github.com/math-ai-org/gravity-research" aria-label="GitHub">GitHub</a>
+        <a href="https://github.com/math-ai-org/gravity-research/tree/main/src/lean" aria-label="Lean proofs">Lean proofs</a>
+        <a href="#citation" aria-label="Citation">Citation</a>
+      </div>
+    </div></div>
+  </header>
+
+  <main>
+    <section id="abstract" class="section content-section"><div class="container">
+      <h2 class="section-title">Abstract</h2>
+      <div class="content">
+        <p>We construct finite spin systems whose decoded fields converge to classical solutions of the nonlinear Einstein equations coupled to a massless scalar. Spin singlet correlations define a Lorentzian metric on four probe directions. We consider a frame-covariant detector that reads only closed transports and scalar increments. On the calibrated domain, loop additivity and nine null tests at each point fix its response up to kinetic normalizations. Eliminating the auxiliary connection gives the Einstein–scalar action.</p>
+        <p>We encode the resulting canonical Hamiltonian in time-independent spin couplings that can be nonlocal. At fixed spatial cutoff <i>M</i>, the root-mean-square error of each decoded observable is <span class="math"><i>O</i>(<i>J</i><sup>−1/2</sup>)</span> on the evolving state of <i>J</i> copies. For smooth constrained data on a three-torus, taking <span class="math"><i>J</i> → ∞</span> and then <span class="math"><i>M</i> → ∞</span> gives convergence in each fixed spatial Sobolev norm on compact intervals of regular harmonic evolution. For a minimally coupled scalar with fixed normalization, energy differences determine all ten components of the spacetime metric.</p>
+      </div>
+    </div></section>
+
+    <section id="results" class="section content-section"><div class="container">
+      <h2 class="section-title">Evolution of a polarized Gowdy spacetime</h2>
+      <div class="content">
+        <p>We evolve a spatially varying metric and scalar field with the reduced Hamiltonian after the copy limit. Starting from exact data at harmonic time <span class="math"><i>τ</i> = 0</span>, we compare all eleven canonical pairs with the exact solution at <span class="math"><i>τ</i> = 0.13</span>. Increasing the spatial cutoff <i>M</i> from 3 to 8 reduces the maximum absolute error by more than six orders of magnitude.</p>
+        <figure aria-labelledby="error-caption">
+          <div class="legend" role="group" aria-label="Maximum absolute error by cutoff. Select a cutoff to highlight it.">
+            <button type="button" aria-pressed="true" aria-controls="curve3">
+              <svg aria-hidden="true"><line y1="5" y2="5" x2="100%"/></svg>M = 3
+              <span class="peak">4.18 × 10<sup>−5</sup></span>
+            </button>
+            <button type="button" aria-pressed="true" aria-controls="curve5">
+              <svg aria-hidden="true"><line class="m5" y1="5" y2="5" x2="100%"/></svg>M = 5
+              <span class="peak">1.74 × 10<sup>−7</sup></span>
+            </button>
+            <button type="button" aria-pressed="true" aria-controls="curve8">
+              <svg aria-hidden="true"><line class="m8" y1="5" y2="5" x2="100%"/></svg>M = 8
+              <span class="peak">1.85 × 10<sup>−11</sup></span>
+            </button>
+          </div>
+          <div class="plot" role="img" aria-label="Maximum absolute error at each position on a logarithmic scale. Across the period, the error is smallest for M = 8 and largest for M = 3.">
+            <div class="tick" style="top:0"><span>10⁻⁴</span></div>
+            <div class="tick" style="top:25%"><span>10⁻⁶</span></div>
+            <div class="tick" style="top:50%"><span>10⁻⁸</span></div>
+            <div class="tick" style="top:75%"><span>10⁻¹⁰</span></div>
+            <div class="tick" style="top:100%"><span>10⁻¹²</span></div>
+            <svg viewBox="0 0 1000 320" preserveAspectRatio="none" aria-hidden="true">
+              <polyline id="curve3" points="0.00,19.94 40.00,18.07 80.00,16.83 120.00,19.13 160.00,19.84 200.00,16.13 240.00,18.40 280.00,21.83 320.00,15.58 360.00,19.78 400.00,23.17 440.00,15.15 480.00,22.14 520.00,22.14 560.00,15.15 600.00,23.17 640.00,19.78 680.00,15.58 720.00,21.83 760.00,18.40 800.00,16.13 840.00,19.84 880.00,19.13 920.00,16.83 960.00,18.07 1000.00,19.94"/>
+              <polyline id="curve5" class="m5" points="0.00,110.38 24.39,118.79 48.78,135.48 73.17,112.38 97.56,113.29 121.95,143.11 146.34,118.53 170.73,112.74 195.12,125.28 219.51,130.10 243.90,115.36 268.29,119.06 292.68,146.05 317.07,116.05 341.46,113.40 365.85,133.10 390.24,120.69 414.63,110.95 439.02,118.41 463.41,137.49 487.80,112.23 512.20,112.23 536.59,137.49 560.98,118.41 585.37,110.95 609.76,120.69 634.15,133.10 658.54,113.40 682.93,116.05 707.32,146.05 731.71,119.06 756.10,115.36 780.49,130.10 804.88,125.28 829.27,112.74 853.66,118.53 878.05,143.11 902.44,113.29 926.83,112.38 951.22,135.48 975.61,118.79 1000.00,110.38"/>
+              <polyline id="curve8" class="m8" points="0.00,269.32 15.38,279.08 30.77,287.68 46.15,269.99 61.54,274.22 76.92,304.73 92.31,272.86 107.69,272.51 123.08,302.72 138.46,277.36 153.85,272.44 169.23,288.69 184.62,284.17 200.00,273.71 215.38,282.94 230.77,293.56 246.15,276.49 261.54,280.98 276.92,305.30 292.31,275.69 307.69,275.97 323.08,306.11 338.46,276.73 353.85,272.58 369.23,291.52 384.62,279.78 400.00,270.58 415.38,281.02 430.77,286.32 446.15,269.91 461.54,274.56 476.92,305.48 492.31,271.43 507.69,271.43 523.08,305.45 538.46,274.56 553.85,269.91 569.23,286.32 584.62,281.02 600.00,270.58 615.38,279.77 630.77,291.52 646.15,272.58 661.54,276.73 676.92,306.10 692.31,275.97 707.69,275.69 723.08,305.30 738.46,280.98 753.85,276.48 769.23,293.56 784.62,282.94 800.00,273.71 815.38,284.16 830.77,288.70 846.15,272.44 861.54,277.35 876.92,302.73 892.31,272.51 907.69,272.86 923.08,304.73 938.46,274.22 953.85,269.99 969.23,287.68 984.62,279.09 1000.00,269.32"/>
+            </svg>
+            <span class="axis" style="left:0">0</span>
+            <span class="axis" style="left:25%">π/2</span>
+            <span class="axis" style="left:50%">π</span>
+            <span class="axis" style="left:75%">3π/2</span>
+            <span class="axis" style="left:100%">2π</span>
+          </div>
+          <figcaption id="error-caption">Each curve shows the largest absolute error among the fields and momenta at each position <i>x</i>. The legend gives the maximum over the grid. The <a href="https://github.com/math-ai-org/gravity-research/blob/main/src/python/check_spin_extension.py#L182-L219">calculation</a> uses 25, 41 and 65 grid points. The plot repeats the first sample at 2π. Select a cutoff to highlight its curve. See <a href="gravity.pdf#page=23">Appendix E.2</a>.</figcaption>
+        </figure>
+      </div>
+    </div></section>
+
+    <section id="verification" class="section content-section"><div class="container">
+      <h2 class="section-title">Verification</h2>
+      <div class="content">
+        <h3>Numerical and symbolic checks</h3>
+        <p>From the <a href="https://github.com/math-ai-org/gravity-research">repository</a> root, run the following commands with Python 3.12. The <code>extension</code> group includes the Gowdy comparison.</p>
+<pre><code>python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r src/requirements.txt
+python src/reproduce.py extension --verbose</code></pre>
+        <p>Run <code>python src/reproduce.py --verbose</code> for the full set of <a href="https://github.com/math-ai-org/gravity-research/blob/main/src/README.md">checks</a>.</p>
+        <h3>Lean proofs</h3>
+        <p>The <a href="https://github.com/math-ai-org/gravity-research/blob/main/src/lean/Gravity/TorusRealization.lean">realization theorem</a> is conditional. Its hypotheses include operator estimates for the gravitational Hamiltonian, geometric variation identities and constraint propagation. The <a href="https://github.com/math-ai-org/gravity-research/blob/main/src/README.md#scope-of-the-conditional-theorem">proof guide</a> lists the remaining assumptions.</p>
+        <p>With Lean 4.37.1 and Lake installed, build the library, audit the axioms and replay the proofs with the kernel checker.</p>
+<pre><code>python src/lean/audit.py
+(cd src/lean &amp;&amp; lake env leanchecker -v Gravity)</code></pre>
+      </div>
+    </div></section>
+
+    <section id="citation" class="section content-section"><div class="container">
+      <h2 class="section-title">Citation</h2>
+      <div class="content">
+<pre id="cite-bibtex"><code>@misc{mathai2026gravity,
+  author = {{Math-AI}},
+  title  = {On Complex Tensor Geometry of Information and Gravity},
+  year   = {2026},
+  url    = {https://github.com/math-ai-org/gravity-research}
+}</code></pre>
+        <button id="copy-cite" type="button" class="button" aria-live="polite">Copy BibTeX</button>
+      </div>
+    </div></section>
+  </main>
+
+  <footer class="footer"><div class="container"><div class="content">
+    <p><a href="#top">Back to top</a> &nbsp;·&nbsp; <a href="gravity.pdf">Paper PDF</a> &nbsp;·&nbsp;
+      <a href="https://github.com/math-ai-org/gravity-research">GitHub</a> &nbsp;·&nbsp; <a href="https://yifzhang.com/blog">Yifan’s Blog</a></p>
+    <p>© 2026 Math-AI</p>
+  </div></div></footer>
+
+  <script>
+    const nav = document.querySelector('.navbar');
+    const menu = document.querySelector('#navbarMenu');
+    const burger = document.querySelector('.navbar-burger');
+    const mobile = matchMedia('(max-width: 820px)');
+    const hero = document.querySelector('.hero');
+    function updateNav() {
+      nav.classList.toggle('is-scrolled', hero.getBoundingClientRect().bottom <= nav.offsetHeight);
+    }
+    function toggleMenu(open) {
+      burger.setAttribute('aria-expanded', String(open));
+      burger.classList.toggle('is-active', open);
+      menu.classList.toggle('is-active', open);
+      document.body.classList.toggle('nav-open', open);
+      for (const el of document.querySelectorAll('header,main,footer')) el.inert = open;
+    }
+    updateNav();
+    window.addEventListener('scroll', updateNav, {passive: true});
+    window.addEventListener('resize', updateNav);
+    mobile.addEventListener('change', () => toggleMenu(false));
+    burger.addEventListener('click', () => toggleMenu(!menu.classList.contains('is-active')));
+    nav.addEventListener('click', event => {
+      if (event.target.closest('a')) toggleMenu(false);
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && menu.classList.contains('is-active')) {
+        toggleMenu(false);
+        burger.focus();
+      }
+    });
+
+    const cutoffs = document.querySelectorAll('.legend button');
+    let highlighted = null;
+    for (const cutoff of cutoffs) {
+      cutoff.addEventListener('click', () => {
+        highlighted = highlighted === cutoff ? null : cutoff;
+        for (const button of cutoffs) {
+          const active = !highlighted || highlighted === button;
+          button.setAttribute('aria-pressed', String(active));
+          document.getElementById(button.getAttribute('aria-controls')).classList.toggle('muted', !active);
+        }
+      });
+    }
+
+    const copy = document.querySelector('#copy-cite');
+    const cite = document.querySelector('#cite-bibtex code');
+    let reset;
+    copy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(cite.textContent);
+        copy.textContent = 'Copied';
+      } catch {
+        window.getSelection().selectAllChildren(cite);
+        copy.textContent = 'Text selected — copy manually';
+      }
+      clearTimeout(reset);
+      reset = setTimeout(() => { copy.textContent = 'Copy BibTeX'; }, 2500);
+    });
+  </script>
+</body>
+</html>
