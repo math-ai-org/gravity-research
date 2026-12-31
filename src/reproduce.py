@@ -11,6 +11,9 @@ CHECKS = {
     "geometry": ("chart", "transport", "bracket", "check_constraints"),
     "exchange": ("check_canonical_exchange",),
     "microscopic": ("check_transport", "check_fisher", "check_composition", "check_probes"),
+    "entanglement": ("check_entanglement", "check_dynamical_weights", "check_unitary_response",
+                     "check_path_independence", "check_joint_invariance",
+                     "check_clock_states"),
     "extension": ("check_momentum_balance", "check_harmonic_equations", "check_spin_extension"),
 }
 

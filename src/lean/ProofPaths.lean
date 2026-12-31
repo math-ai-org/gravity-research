@@ -769,7 +769,14 @@ run_cmd do
       (``Gravity.FilteredEnergy.uniform,
         [``Gravity.FilteredEnergy.derivative, ``Gravity.SpinExtension.filterBound]),
       (``Gravity.ScalarVariation.component, [``Gravity.ScalarVariation.first]),
-      (``Gravity.Variation.weakToEinstein, [``Gravity.Canonical.fieldEquation])] do
+      (``Gravity.Variation.weakToEinstein, [``Gravity.Canonical.fieldEquation]),
+      (``Gravity.Equilibrium.jointClockPairing, [``Gravity.Equilibrium.clockDifferential,
+        ``Gravity.Equilibrium.clockSlope]),
+      (``Gravity.Equilibrium.balance, [``Gravity.Equilibrium.nullCone, ``Gravity.Composition.nullPair]),
+      (``Gravity.Equilibrium.waveEquation, [``Gravity.Equilibrium.potential,
+        ``Gravity.HarmonicJets.bianchi, ``Gravity.HarmonicJets.stressDivergence]),
+      (``Gravity.Equilibrium.multiplier, [``Gravity.Equilibrium.potential,
+        ``Gravity.HarmonicJets.bianchi])] do
     let used := dependencies env root {}
     for dep in expected do
       unless used.contains dep do

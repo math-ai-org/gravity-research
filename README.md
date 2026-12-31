@@ -52,6 +52,14 @@ $$
 
 This recovers the lapse $N$, volume density $r$ and spatial metric $q$. The graph state is constructed from the decoded geometry. Comparing its edge weights with the scalar measurement checks the spatial calibration. The same inverse metric appears in the bracket of two normal displacements. [§4](https://math-ai-org.github.io/gravity-research/#readout)
 
+### 5. Test the generator with local clocks
+
+A normal pulse displaces a spatial slice. The quantum Fisher information measures how accurately its duration can be inferred from the state. At fixed resolution, independent copies retain information about any pulse that moves the data. For the separable Hamiltonians of [Appendix J](https://math-ai-org.github.io/gravity-research/#clocks), a preparation concentrating on constrained data can lose this sensitivity in the limit precisely when all normal pulse brackets vanish at those data.
+
+Requiring this at every local analytic constraint solution fixes the quadratic kinetic form, including the relative trace coefficient $-1/2$, under the hypotheses of [Theorem J.3](https://math-ai-org.github.io/gravity-research/gravity.pdf#page=30). Positive scalar energy and positive transverse gravitational energy are separate assumptions.
+
+The same constraints can be read from the negative time derivatives of the momenta conjugate to lapse and shift. The readings agree on harmonic solutions, but their fluctuations can differ. [Theorem J.4](https://math-ai-org.github.io/gravity-research/gravity.pdf#page=32) constructs a family of entangled initial states that suppresses both sets of fluctuations uniformly throughout the evolution. The construction uses the known constraint brackets of the Hamiltonian in Theorem 1.1.
+
 ## What the result leaves open
 
 **Choice of Hamiltonian.** Appendix H.4 constructs two interactions with the same initial spin state, the same eleven initial canonical pairs and the same displacement bracket. On an expanding solution they predict initial scalar accelerations of $-3H$ and $-3H/2$. The null tests distinguish them. Selecting the interaction from information geometry alone remains open.
@@ -61,6 +69,8 @@ This recovers the lapse $N$, volume density $r$ and spatial metric $q$. The grap
 ## Reproduce the results
 
 The [Gowdy comparison](https://math-ai-org.github.io/gravity-research/#results) tests the reduced evolution after the copy limit. At harmonic time 0.13 the maximum absolute errors over all eleven canonical pairs are $4.18\times10^{-5}$, $1.74\times10^{-7}$ and $1.85\times10^{-11}$ for cutoffs 3, 5 and 8 respectively. It uses the exact polarized Gowdy solution with a massless scalar in Appendix E.2.
+
+The [clock calculation](src/python/check_clock_states.py) compares squeezing the ADM constraints alone with squeezing both sets of observables. At cutoff 5, the total clock-rate information falls from $1.62\times10^{-4}$ to $6.61\times10^{-6}$. Run `python src/reproduce.py entanglement --verbose` for the clock checks and the independent lattice calculations. The separate lattice note is outside this release.
 
 Run the [numerical and symbolic checks](src/python/) from the repository root with Python 3.12.
 
@@ -78,6 +88,8 @@ python src/reproduce.py --verbose
 The proof assumes initial data satisfying the ADM constraints and a smooth evolution of the gauge-fixed action (2.11) with positive lapse and positive definite spatial metric. Lean computes the [second variation](src/lean/Gravity/TorusDensityHessian.lean), proves [stability](src/lean/Gravity/TorusFrozen.lean) and shows that the [harmonic constraints propagate](src/lean/Gravity/TorusPropagation.lean).
 
 The [decoder](src/lean/Gravity/TorusFromData.lean) takes only the coupling, an auxiliary Sobolev order and the initial data. The proof shows that its output agrees with every smooth evolution satisfying those hypotheses. The [flat vacuum example](src/lean/Gravity/TorusVacuum.lean) verifies the hypotheses directly. The [proof guide](src/README.md#theorem-11) maps each part of the theorem to its Lean statements.
+
+For Appendix J, [Equilibrium.lean](src/lean/Gravity/Equilibrium.lean) proves the clock differential, the unequal-time pairing given the equal-time brackets and propagation of the linearized constraints, and the purity identity for the Gaussian covariance. The paper supplies the trace-norm limit and the proof that the spin preparations realize the bound throughout the evolution.
 
 With the [pinned Lean toolchain](src/lean/lean-toolchain) and Mathlib revision, run the axiom and [dependency checks](src/lean/ProofPaths.lean), then replay the library with the kernel checker.
 

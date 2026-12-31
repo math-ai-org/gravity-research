@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>On Complex Tensor Geometry of Information and Gravity</title>
-  <meta name="description" content="Finite spin Hamiltonians, their classical Einstein–scalar limit, and the accompanying numerical checks and Lean proofs.">
+  <meta name="description" content="How one spin Hamiltonian realizes classical Einstein–scalar dynamics, what local clocks constrain, and which steps are formalized in Lean.">
   <meta name="citation_author" content="Math-AI">
   <meta name="citation_title" content="On Complex Tensor Geometry of Information and Gravity">
   <meta name="citation_publication_date" content="2026/12/30">
   <meta name="citation_pdf_url" content="https://math-ai-org.github.io/gravity-research/gravity.pdf">
   <meta property="og:title" content="On Complex Tensor Geometry of Information and Gravity"/>
-  <meta property="og:description" content="Finite spin Hamiltonians, their classical Einstein–scalar limit, and the accompanying numerical checks and Lean proofs."/>
+  <meta property="og:description" content="How one spin Hamiltonian realizes classical Einstein–scalar dynamics, what local clocks constrain, and which steps are formalized in Lean."/>
   <meta property="og:type" content="website"/>
   <meta property="og:url" content="https://math-ai-org.github.io/gravity-research/"/>
   <link rel="canonical" href="https://math-ai-org.github.io/gravity-research/">
@@ -185,11 +185,11 @@
       max-width:none;margin-top:1.65rem}
     .content p.refs a{border-color:var(--line);color:var(--ink-2)}
     .content p.refs a:hover{border-color:var(--ink)}
-    .route{display:grid;grid-template-columns:repeat(4,1fr);border-block:1px solid var(--line);margin:2.1rem 0 1.35rem}
+    .route{display:grid;grid-template-columns:repeat(5,1fr);border-block:1px solid var(--line);margin:2.1rem 0 1.35rem}
     .content .route a{position:relative;display:flex;flex-direction:column;gap:.32rem;padding:1.05rem 0;
       border:none;font-size:clamp(.94rem,1.72vw,1.22rem);letter-spacing:-.025em;font-weight:500}
     .route a span,.pairs dt span{font:400 .75rem/1.5 var(--mono);letter-spacing:.01em;color:#636363}
-    .route a:not(:last-child)::after{content:"→";position:absolute;right:18%;bottom:1.08rem;color:var(--ink-3)}
+    .route a:not(:last-child)::after{content:"→";position:absolute;right:11%;bottom:1.08rem;color:var(--ink-3)}
     .route a:hover,.content summary:hover{text-decoration:underline;text-underline-offset:.25em}
     .content summary{cursor:pointer;font-size:.96rem;width:max-content;font-weight:500}
     .content details[open] summary{margin-bottom:1.2rem}
@@ -207,7 +207,7 @@
       .route{grid-template-columns:1fr}
       .content .route a{flex-direction:row;align-items:baseline;font-size:1rem;padding:.7rem 0}
       .route a span{min-width:6.9rem}
-      .route a::after,.route a:not(:last-child)::after{content:"↓";right:.3rem;bottom:.7rem;position:absolute;color:var(--ink-3)}
+      .route a:not(:last-child)::after{content:"↓";right:.3rem;bottom:.7rem;position:absolute;color:var(--ink-3)}
       .pairs>div{grid-template-columns:1fr;gap:.35rem}
       .pairs dt span{margin-top:.1rem}
       .pairs dd{font-size:1rem}
@@ -315,7 +315,7 @@
   <header class="hero" id="top">
     <div class="hero-body"><div class="container">
       <h1 class="title">On Complex Tensor Geometry of Information and Gravity</h1>
-      <p class="lead">We construct finite spin systems whose decoded fields converge to classical Einstein–scalar evolution. The energy cost of perturbing the scalar reveals all ten components of the spacetime metric.</p>
+      <p class="lead">We construct finite spin systems whose decoded fields converge to classical Einstein–scalar evolution. Scalar energy measurements recover the metric. Local clock measurements constrain the form of the Hamiltonian.</p>
       <div class="authors-list"><a href="https://github.com/math-ai-org">Math-AI</a></div>
       <div class="affiliations">December 30, 2026 &nbsp;·&nbsp; Preprint</div>
       <div class="project-links">
@@ -342,10 +342,10 @@
           <a href="#action"><span>§§2.2–2.4</span>Local action</a>
           <a href="#spins"><span>§3</span>Spin dynamics</a>
           <a href="#readout"><span>§4</span>Metric readout</a>
+          <a href="#clocks"><span>Appendix J</span>Local clocks</a>
         </nav>
         <details id="abstract"><summary>Paper abstract</summary>
-          <p>We construct finite spin systems whose decoded fields converge to classical solutions of the nonlinear Einstein equations coupled to a massless scalar. Spin singlet correlations define a Lorentzian metric on four probe directions. We consider a frame-covariant detector that reads only closed transports and scalar increments. On the calibrated domain, loop additivity and nine null tests at each point fix its response up to kinetic normalizations. Eliminating the auxiliary connection gives the Einstein–scalar action.</p>
-        <p>We encode the resulting canonical Hamiltonian in time-independent spin couplings that can be nonlocal. At fixed spatial cutoff <i>M</i>, the root-mean-square error of each decoded observable is <span class="math"><i>O</i>(<i>J</i><sup>−1/2</sup>)</span> on the evolving state of <i>J</i> copies. For smooth constrained data on a three-torus, taking <span class="math"><i>J</i> → ∞</span> and then <span class="math"><i>M</i> → ∞</span> gives convergence in each fixed spatial Sobolev norm on compact intervals of regular harmonic evolution. For a minimally coupled scalar with fixed normalization, energy differences determine all ten components of the spacetime metric.</p>
+          <p>We construct finite spin systems that encode the coupled evolution of a massless scalar and spacetime geometry under a single time-independent Hamiltonian. At each resolution the initial data enter through the spin state alone. Singlet correlations define a Lorentzian form on four calibrated probe directions. For a frame-covariant detector of closed transports and scalar increments, loop additivity and nine null tests fix the local action on the tested domain up to kinetic normalizations. Eliminating the auxiliary connection gives the Einstein–Hilbert action with a minimally coupled scalar. For smooth constrained data on a three-torus the decoded fields converge to the classical nonlinear Einstein–scalar solution on compact intervals of regular harmonic evolution. At fixed spatial cutoff <i>M</i> the root-mean-square error for <i>J</i> copies is <span class="math"><i>O</i>(<i>J</i><sup>−1/2</sup>)</span>. Taking <span class="math"><i>J</i> → ∞</span> and then <span class="math"><i>M</i> → ∞</span> gives convergence in each fixed spatial Sobolev norm. Energy differences of the normalized scalar recover all ten metric components. Within a separable class of local Hamiltonians with two-derivative potentials, we give conditions under which weak closure of the normal constraints forces a quadratic kinetic energy with the Einstein trace coefficient. The energy signs require separate assumptions. For the same spin dynamics we construct entangled initial states whose Fisher information for local constraint pulses and clock momentum rates tends jointly to zero uniformly in time.</p>
         </details>
       </div>
     </div></section>
@@ -364,7 +364,7 @@
         </div>
         <p>Here the inverse spatial metric <i>q</i><sup>ij</sup> is the second moment of the edge weights. A trace over all vertices would average away the spatial variation.</p>
         <p>The reduced state loses the relative phases between branches. Interference on the full tensor recovers them. When the probabilities serve as coordinates for the metric, the phases encode its conjugate momentum. This gives the canonical data for a spatial slice. To evolve them, we still need a Hamiltonian.</p>
-        <p class="refs"><a href="gravity.pdf#page=3">§2.1 · Reduced states</a> <a href="gravity.pdf#page=17">Appendix C · Spin measurements</a></p>
+        <p class="refs"><a href="gravity.pdf#page=3">§2.1 · Reduced states</a> <a href="gravity.pdf#page=15">Appendix C · Spin measurements</a></p>
       </div>
     </div></section>
 
@@ -390,7 +390,7 @@
           <math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mrow></mrow><mo>−</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><msub><mi>g</mi><mrow><mi>a</mi><mi>b</mi></mrow></msub><mtext> </mtext><msup><mi>g</mi><mrow><mi>c</mi><mi>d</mi></mrow></msup><msub><mi mathvariant="normal">∂</mi><mi>c</mi></msub><mi>ϕ</mi><mtext> </mtext><msub><mi mathvariant="normal">∂</mi><mi>d</mi></msub><mi>ϕ</mi><mi mathvariant="normal">.</mi></mrow></math>
         </div>
         <p>Thus <span class="math">1/(2<i>B</i>) = 8π<i>G</i><sub>N</sub></span> sets the coupling. The same scalar kinetic term supplies the wave equation and the source of curvature. Using this action outside the calibrated domain requires an additional assumption.</p>
-        <p class="refs"><a href="gravity.pdf#page=5">§2.2 · Local tests</a> <a href="gravity.pdf#page=23">Appendix F · Transport</a> <a href="gravity.pdf#page=28">Appendix H · Calibration</a> <a href="gravity.pdf#page=31">Appendix I · Weak gates</a></p>
+        <p class="refs"><a href="gravity.pdf#page=4">§2.2 · Local tests</a> <a href="gravity.pdf#page=19">Appendix F · Transport</a> <a href="gravity.pdf#page=22">Appendix H · Calibration</a> <a href="gravity.pdf#page=26">Appendix I · Weak gates</a></p>
       </div>
     </div></section>
 
@@ -398,7 +398,7 @@
       <h2 class="section-title">One spin Hamiltonian for all initial data</h2>
       <div class="content">
         <p>Harmonic coordinates let us solve for all eleven velocities, one for each of the ten metric components and one for the scalar. The Legendre transform gives eleven canonical pairs. Their Hamiltonian contains the energy of the scalar in the evolving metric, so the scalar also contributes to the evolution of the metric momentum. Filtering their Fourier modes at spatial cutoff <i>M</i> gives a finite Hamiltonian <i>H</i><sub>M</sub>.</p>
-        <p>We encode the pairs in rows of spins so that the imaginary part of the Hilbert inner product reproduces the canonical symplectic form. Decoding a row and evaluating <i>H</i><sub>M</sub> defines a real function <i>F</i> of the row observables. Quantizing that function on the averages <i>Ō</i> over <i>J</i> copies gives the time-independent operator in <a href="gravity.pdf#page=9">Eq. (3.5)</a>.</p>
+        <p>We encode the pairs in rows of spins so that the imaginary part of the Hilbert inner product reproduces the canonical symplectic form. Decoding a row and evaluating <i>H</i><sub>M</sub> defines a real function <i>F</i> of the row observables. Quantizing that function on the averages <i>Ō</i> over <i>J</i> copies gives the time-independent operator in <a href="gravity.pdf#page=7">Eq. (3.5)</a>.</p>
         <div class="equations contiguous">
           <math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mover accent="true"><mi>H</mi><mo stretchy="true">^</mo></mover><mrow><mi>n</mi><mo separator="true">,</mo><mi>J</mi></mrow></msub><mo>=</mo><mi>J</mi><msub><mo>∫</mo><msup><mi mathvariant="double-struck">R</mi><mi>m</mi></msup></msub><mover accent="true"><mi>F</mi><mo stretchy="true">^</mo></mover><mo stretchy="false">(</mo><mi>ξ</mi><mo stretchy="false">)</mo><mtext> </mtext></mrow></math>
           <math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msup><mi>e</mi><mrow><mi>i</mi><mi>ξ</mi><mo>⋅</mo><mover accent="true"><mi>O</mi><mo stretchy="true">‾</mo></mover></mrow></msup><mtext> </mtext><mfrac><mrow><mi>d</mi><mi>ξ</mi></mrow><mrow><mo stretchy="false">(</mo><mn>2</mn><mi>π</mi><msup><mo stretchy="false">)</mo><mi>m</mi></msup></mrow></mfrac><mi mathvariant="normal">.</mi></mrow></math>
@@ -410,7 +410,7 @@
         </dl>
         <h3>Why the limit satisfies the Einstein equations</h3>
         <p>The initial harmonic condition sets the gauge vector to zero. The four initial constraints set its normal derivative to zero. The contracted Bianchi identity and the scalar equation give a homogeneous wave equation for this vector, so it stays zero. The gauge terms therefore drop out of the limiting field equations. At finite <i>M</i> or <i>J</i>, the constraints need not hold exactly.</p>
-        <p class="refs"><a href="gravity.pdf#page=6">§2.4 · Harmonic evolution</a> <a href="gravity.pdf#page=8">§3.2 · Encoding</a> <a href="gravity.pdf#page=10">§3.4 · Joint limit</a> <a href="gravity.pdf#page=15">Appendices A–B · Proofs</a> <a href="#lean">Lean · Theorem 1.1</a></p>
+        <p class="refs"><a href="gravity.pdf#page=5">§2.4 · Harmonic evolution</a> <a href="gravity.pdf#page=7">§3.2 · Encoding</a> <a href="gravity.pdf#page=8">§3.4 · Joint limit</a> <a href="gravity.pdf#page=13">Appendices A–B · Proofs</a> <a href="#lean">Lean · Theorem 1.1</a></p>
       </div>
     </div></section>
 
@@ -431,7 +431,21 @@
         </div>
         <p>This gives a check on the tensor encoding. The graph state is built from the decoded spatial metric. Its edge weights must reproduce the inverse of the metric inferred from the scalar energy. The observation grid is refined only after both dynamical limits.</p>
         <p>The same inverse metric appears when we reverse the order of two normal displacements. Their bracket generates a spatial shift, with the inverse metric converting a covector into the shift vector. This relation holds even off the constraint surface.</p>
-        <p class="refs"><a href="gravity.pdf#page=11">§§4.1–4.2 · Energy and graph measurements</a> <a href="gravity.pdf#page=12">§4.3 · Normal displacements</a></p>
+        <p class="refs"><a href="gravity.pdf#page=9">§§4.1–4.2 · Energy and graph measurements</a> <a href="gravity.pdf#page=9">§4.3 · Normal displacements</a></p>
+      </div>
+    </div></section>
+
+    <section id="clocks" class="section content-section"><div class="container">
+      <h2 class="section-title">What a local clock can measure</h2>
+      <div class="content">
+        <p>A short pulse displaces a spatial slice along its normal. How well can an observer infer the pulse duration from the spin state? The quantum Fisher information measures this sensitivity. At fixed cutoff, independent copies retain information about any pulse that moves the data.</p>
+        <h3>When does the pulse duration become undetectable?</h3>
+        <p>For the separable Hamiltonians of Appendix J, states concentrating on constrained data can lose all sensitivity to local normal pulses in the limit. At a given time this is possible precisely when the Poisson brackets of all such pulse pairs vanish at those data.</p>
+        <p>Require this condition at every local analytic constraint solution and restrict the potential to derivative order at most two. Under the hypotheses of <a href="gravity.pdf#page=30">Theorem J.3</a>, the kinetic energy must then be quadratic. The trace term has coefficient −1/2 relative to the squared momentum tensor. Positivity of the scalar and transverse gravitational energies requires separate assumptions.</p>
+        <h3>One preparation throughout the evolution</h3>
+        <p>On a harmonic solution, the negative time derivatives of the momenta conjugate to lapse and shift reproduce the constraints. Their first variations can differ, so reducing one fluctuation can leave the other measurable.</p>
+        <p>For the Hamiltonian of Theorem 1.1, <a href="gravity.pdf#page=32">Theorem J.4</a> gives a single family of entangled initial states that makes the Fisher information for both readings tend to zero uniformly on the whole interval, while the decoded fields converge to the same classical solution. The proof uses the known constraint brackets of that Hamiltonian.</p>
+        <p class="refs"><a href="gravity.pdf#page=29">J.1 · Displacement law</a> <a href="gravity.pdf#page=30">J.2 · Local clocks</a> <a href="gravity.pdf#page=32">J.3 · Joint fluctuations</a></p>
       </div>
     </div></section>
 
@@ -439,7 +453,7 @@
       <h2 class="section-title">Checks on the dynamics</h2>
       <div class="content">
         <h3>Weak-field exchange</h3>
-        <p>Within the two-derivative canonical class of <a href="gravity.pdf#page=6">§2.3</a>, leave the gravitational coefficients free. Requiring the exchange of two counterpropagating scalar waves to be invariant under a transverse boost fixes the tensor speed to the scalar speed. A longitudinal boost then fixes the squared-trace coefficient. Together the tests recover the massless spin-two exchange kernel. The nonlinear interaction comes from the local action above.</p>
+        <p>Within the two-derivative canonical class of <a href="gravity.pdf#page=5">§2.3</a>, leave the gravitational coefficients free. Requiring the exchange of two counterpropagating scalar waves to be invariant under a transverse boost fixes the tensor speed to the scalar speed. A longitudinal boost then fixes the squared-trace coefficient. Together the tests recover the massless spin-two exchange kernel. The nonlinear interaction comes from the local action above.</p>
         <h3>Nonlinear evolution</h3>
         <p>We evolve a spatially varying metric and scalar field with the reduced Hamiltonian after the copy limit. Starting from exact data at harmonic time <span class="math"><i>τ</i> = 0</span>, we compare all eleven canonical pairs with the exact solution at <span class="math"><i>τ</i> = 0.13</span>. Increasing the spatial cutoff <i>M</i> from 3 to 8 reduces the maximum absolute error by more than six orders of magnitude.</p>
         <figure aria-labelledby="error-caption">
@@ -474,8 +488,10 @@
             <span class="axis" style="left:75%">3π/2</span>
             <span class="axis" style="left:100%">2π</span>
           </div>
-          <figcaption id="error-caption">Each curve shows the largest absolute error among the fields and momenta at each position <i>x</i>. The legend gives the maximum over the grid. The <a href="https://github.com/math-ai-org/gravity-research/blob/main/src/python/check_spin_extension.py#L182-L219">calculation</a> uses 25, 41 and 65 grid points. The plot repeats the first sample at 2π. Select a cutoff to highlight its curve. See <a href="gravity.pdf#page=23">Appendix E.2</a>.</figcaption>
+          <figcaption id="error-caption">Each curve shows the largest absolute error among the fields and momenta at each position <i>x</i>. The legend gives the maximum over the grid. The <a href="https://github.com/math-ai-org/gravity-research/blob/main/src/python/check_spin_extension.py#L182-L219">calculation</a> uses 25, 41 and 65 grid points. The plot repeats the first sample at 2π. Select a cutoff to highlight its curve. See <a href="gravity.pdf#page=18">Appendix E.2</a>.</figcaption>
         </figure>
+        <h3>Clock fluctuations</h3>
+        <p>The <a href="https://github.com/math-ai-org/gravity-research/blob/main/src/python/check_clock_states.py">clock calculation</a> compares two preparations on the same Gowdy solution. At cutoff 5, suppressing only the ADM constraints leaves total clock-rate information of <span class="math">1.62 × 10<sup>−4</sup></span>. Including the clock rates in the preparation reduces it to <span class="math">6.61 × 10<sup>−6</sup></span>. This finite calculation samples three times and checks two more without changing the state.</p>
       </div>
     </div></section>
 
@@ -483,9 +499,9 @@
       <h2 class="section-title">What remains open</h2>
       <div class="content">
         <h3>Does the state select a unique interaction?</h3>
-        <p><a href="gravity.pdf#page=30">Appendix H.4</a> gives two Hamiltonians with the same initial spin preparation, all eleven canonical pairs equal and the same displacement bracket. In an expanding example their initial scalar accelerations are <span class="math">−3<i>H</i></span> and <span class="math">−3<i>H</i>/2</span>, where <i>H</i> is the expansion rate. The nine null tests distinguish them. Deriving the choice of detector and interaction from information geometry alone remains open.</p>
+        <p><a href="gravity.pdf#page=25">Appendix H.4</a> gives two Hamiltonians with the same initial spin preparation, all eleven canonical pairs equal and the same displacement bracket. In an expanding example their initial scalar accelerations are <span class="math">−3<i>H</i></span> and <span class="math">−3<i>H</i>/2</span>, where <i>H</i> is the expansion rate. The nine null tests distinguish them. Deriving the choice of detector and interaction from information geometry alone remains open.</p>
         <h3>Which fluctuations survive the continuum limit?</h3>
-        <p>The theorem recovers classical gravity coupled to one massless scalar. Metric fluctuations shrink in the copy limit. The error constant can grow with spatial resolution, so the estimate does not establish a continuum theory of gravitational fluctuations. The choice of matter sector also matters. <a href="gravity.pdf#page=34">Appendix I.3</a> shows how an extra field direction can change the curvature even when the initial scalar readings agree.</p>
+        <p>The theorem recovers classical gravity coupled to one massless scalar. Metric fluctuations shrink in the copy limit. The error constant can grow with spatial resolution, so the estimate does not establish a continuum theory of gravitational fluctuations. <a href="gravity.pdf#page=28">Appendix I.3</a> shows how an extra field direction can change the curvature even when the initial scalar readings agree.</p>
       </div>
     </div></section>
 
@@ -493,16 +509,18 @@
       <h2 class="section-title">Code and formal proofs</h2>
       <div class="content">
         <h3>Numerical and symbolic checks</h3>
-        <p>From the <a href="https://github.com/math-ai-org/gravity-research">repository</a> root, run the following commands with Python 3.12. The <code>extension</code> group includes the Gowdy comparison.</p>
+        <p>From the <a href="https://github.com/math-ai-org/gravity-research">repository</a> root, run the following commands with Python 3.12. The <code>extension</code> group includes the Gowdy comparison. The <code>entanglement</code> group tests the clock construction and includes separate lattice calculations.</p>
 <pre><code>python3.12 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r src/requirements.txt
-python src/reproduce.py extension --verbose</code></pre>
+python src/reproduce.py extension --verbose
+python src/reproduce.py entanglement --verbose</code></pre>
         <p>Run <code>python src/reproduce.py --verbose</code> for the full set of <a href="https://github.com/math-ai-org/gravity-research/blob/main/src/README.md">checks</a>.</p>
         <h3 id="lean">Lean proofs</h3>
         <p>The <a href="https://github.com/math-ai-org/gravity-research/blob/main/src/lean/Gravity/TorusTheorem.lean">Lean proof of Theorem 1.1</a> follows the same spin Hamiltonian through both limits. It proves the nonlinear Einstein–scalar equations and verifies two ways to measure geometry. Scalar pulse energies determine the spacetime metric. The graph state gives the inverse spatial metric and canonical momentum.</p>
         <p>The proof assumes initial data satisfying the ADM constraints and a smooth evolution of the gauge-fixed action (2.11) with positive lapse and positive definite spatial metric. Lean derives the <a href="https://github.com/math-ai-org/gravity-research/blob/main/src/lean/Gravity/TorusFrozen.lean">stability estimate</a> and proves that the <a href="https://github.com/math-ai-org/gravity-research/blob/main/src/lean/Gravity/TorusPropagation.lean">harmonic constraints propagate</a>.</p>
         <p>The <a href="https://github.com/math-ai-org/gravity-research/blob/main/src/lean/Gravity/TorusFromData.lean">decoder</a> uses only the coupling, an auxiliary Sobolev order and the initial data. Its output agrees with every smooth evolution satisfying the hypotheses. The <a href="https://github.com/math-ai-org/gravity-research/blob/main/src/lean/Gravity/TorusVacuum.lean">flat vacuum example</a> verifies those hypotheses directly.</p>
+        <p>For Appendix J, <a href="https://github.com/math-ai-org/gravity-research/blob/main/src/lean/Gravity/Equilibrium.lean">Equilibrium.lean</a> verifies the clock differential, the unequal-time pairing given the equal-time brackets and propagation of the linearized constraints, and the covariance purity identity. The trace-norm limit and the construction of the evolving spin states remain analytical proofs in the paper.</p>
         <p class="refs"><a href="gravity.pdf#page=2">Theorem 1.1</a> <a href="https://github.com/math-ai-org/gravity-research/blob/main/src/README.md#theorem-11">Proof guide</a> <a href="https://github.com/math-ai-org/gravity-research/tree/main/src/lean">Lean source</a></p>
         <p>With Lean 4.37.1 and Lake installed, build the library, audit the axioms and replay the proofs with the kernel checker.</p>
 <pre><code>python src/lean/audit.py

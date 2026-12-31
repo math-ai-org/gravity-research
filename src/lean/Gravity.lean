@@ -5,6 +5,7 @@ public import Gravity.Canonical
 public import Gravity.CanonicalExchange
 public import Gravity.Composition
 public import Gravity.EinsteinLimit
+public import Gravity.Equilibrium
 public import Gravity.FilteredEnergy
 public import Gravity.Fisher
 public import Gravity.GraphLimit
