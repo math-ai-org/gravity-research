@@ -176,6 +176,36 @@ theorem construct {m : ℕ} {x : X m} {U : ℝ → H} {T ρ b c d δ : ℝ}
   obtain ⟨A,R,w,est⟩ := data.estimate T pos.le le_rfl q init path close
   exact ⟨q,A,R,w,init,path,est⟩
 
+/-- The continuation radius may shrink with resolution, provided the
+propagated error is eventually smaller than that radius. -/
+theorem familyWithRadii {seed : ∀ m, X m} {U : ℝ → H} {T b c d : ℝ} {ρ : ℕ → ℝ} {δ : ℕ → ℝ}
+    (pos : 0 < T) (cont : ContinuousOn U (Icc (-T) T))
+    (hb : 0 ≤ b) (hc : 0 ≤ c) (hd : 0 ≤ d)
+    (small : ∀ᶠ m in atTop,
+      δ m * Real.sqrt (2 * Real.exp ((SpatialEnergy.exponent ι b c d + 1)*T)) < ρ m)
+    (data : ∀ᶠ m : ℕ in atTop, Local S μ ι m (seed m) U T (ρ m) b c d (δ m)) :
+    ∃ (Z : ∀ m, ℝ → X m) (A R : ℕ → ℝ → SpatialEnergy.Op H) (W' : ℕ → ℝ → H),
+      (∀ m, Z m 0 = seed m) ∧
+      (∀ᶠ m : ℕ in atTop, Trajectory (S.C m) (S.K m) (restricted S m) (Z m) T ∧
+        ∀ s, |s| < T → DifferentiableAt ℝ (energy L) (S.filter m (S.embed m (Z m s)))) ∧
+      (∀ᶠ m : ℕ in atTop, Estimate S μ ι m (fun s => S.embed m (Z m s) - U s)
+        T b c d (δ m) (A m) (R m) (W' m)) := by
+  let k := Real.sqrt (2 * Real.exp ((SpatialEnergy.exponent ι b c d + 1)*T))
+  let ok := fun m => 0 < m ∧ δ m * k < ρ m ∧ Local S μ ι m (seed m) U T (ρ m) b c d (δ m)
+  have good : ∀ᶠ m in atTop, ok m :=
+    (eventually_gt_atTop 0).and (small.and data)
+  have run (m : ℕ) : ∃ (q : ℝ → X m), ∃ A R w, q 0 = seed m ∧
+      (ok m → Trajectory (S.C m) (S.K m) (restricted S m) q T ∧
+        Estimate S μ ι m (fun s => S.embed m (q s) - U s) T b c d (δ m) A R w) := by
+    by_cases h : ok m
+    · obtain ⟨q,A,R,w,hq,rest⟩ := construct S μ h.1 pos cont hb hc hd h.2.1 h.2.2
+      exact ⟨q,A,R,w,hq,fun _ => rest⟩
+    exact ⟨fun _ => seed m,0,0,0,rfl,fun h' => (h h').elim⟩
+  choose Z A R w h₀ path using run
+  refine ⟨Z,A,R,w,h₀,?_,good.mono (fun m h => (path m h).2)⟩
+  filter_upwards [good] with m hm
+  have traj := (path m hm).1
+  exact ⟨traj,fun s hs => hm.2.2.diff _ (traj s hs.le).1⟩
 
 theorem family {seed : ∀ m, X m} {U : ℝ → H} {T ρ b c d : ℝ} {δ : ℕ → ℝ}
     (pos : 0 < T) (rad : 0 < ρ) (cont : ContinuousOn U (Icc (-T) T))
@@ -189,20 +219,7 @@ theorem family {seed : ∀ m, X m} {U : ℝ → H} {T ρ b c d : ℝ} {δ : ℕ 
         T b c d (δ m) (A m) (R m) (W' m)) := by
   let k := Real.sqrt (2 * Real.exp ((SpatialEnergy.exponent ι b c d + 1)*T))
   have small : Tendsto (fun m => δ m * k) atTop (𝓝 0) := by simpa using lim.mul_const k
-  let ok := fun m => 0 < m ∧ δ m * k < ρ ∧ Local S μ ι m (seed m) U T ρ b c d (δ m)
-  have good : ∀ᶠ m in atTop, ok m :=
-    (eventually_gt_atTop 0).and ((small.eventually (gt_mem_nhds rad)).and data)
-  have run (m : ℕ) : ∃ (q : ℝ → X m), ∃ A R w, q 0 = seed m ∧
-      (ok m → Trajectory (S.C m) (S.K m) (restricted S m) q T ∧
-        Estimate S μ ι m (fun s => S.embed m (q s) - U s) T b c d (δ m) A R w) := by
-    by_cases h : ok m
-    · obtain ⟨q,A,R,w,hq,rest⟩ := construct S μ h.1 pos cont hb hc hd h.2.1 h.2.2
-      exact ⟨q,A,R,w,hq,fun _ => rest⟩
-    exact ⟨fun _ => seed m,0,0,0,rfl,fun h' => (h h').elim⟩
-  choose Z A R w h₀ path using run
-  refine ⟨Z,A,R,w,h₀,?_,good.mono (fun m h => (path m h).2)⟩
-  filter_upwards [good] with m hm
-  have traj := (path m hm).1
-  exact ⟨traj,fun s hs => hm.2.2.diff _ (traj s hs.le).1⟩
+  exact familyWithRadii S μ (ρ := fun _ => ρ) pos cont hb hc hd
+    (small.eventually (gt_mem_nhds rad)) data
 
 end Gravity.Continuation

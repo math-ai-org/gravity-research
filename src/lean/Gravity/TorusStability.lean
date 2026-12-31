@@ -47,14 +47,31 @@ structure Point (m : ℕ) (x y : Phase) (b c : ℝ) : Prop extends Estimates s C
 
 def cost (c : ℝ) := TorusKernel.moment TorusKernel.base * c
 
-theorem decompose {m : ℕ} {x y v : Phase} {b c δ : ℝ} (hm : 0 < m) (p : Point s C M m x y b c)
+/-- Bounds on the principal part and the time derivative of its
+symmetrizer. These also apply when the coefficients are evaluated on
+an unfiltered reference curve. -/
+structure Control (S R : Op G) (A : Fin 3 → Op G) (b c : ℝ) : Prop where
+  bounded : ‖S‖ ≤ b
+  time : ‖R‖ ≤ b
+  coeff : ∀ i, ‖A i‖ ≤ b
+  translate : TorusKernel.Lipschitz S c
+  product : ∀ i, TorusKernel.Lipschitz (S * A i) c
+  budget : ∀ i, TorusKernel.moment (TorusKernel.derivativeSymbol i) * c ≤ b
+  sym : Sym S
+  positive : ∀ v, ‖v‖^2 ≤ energy S v
+  principal : ∀ i, Sym (S * A i)
+
+theorem decomposeAt {m : ℕ} {x y v : Phase} {b c δ : ℝ} {S R : Op G} {A : Fin 3 → Op G}
+    (hm : 0 < m) (p : Control S R A b c)
+    (nonlinear : ‖lift (rhs s C m x - rhs s C m y) -
+      (∑ i, smooth m (A i (derivative i m (lift (x-y)))))‖ ≤ b * ‖x-y‖)
     (defect : ‖rhs s C m y - v‖ ≤ δ) :
-    Nonempty (Principal (Fin 3) (smooth m) (operatorAt M m x) (change s C M m x)
-      (lift (x-y)) (lift (rhs s C m x - v)) b (cost c) (2*TorusGradient.unit) m δ) := by
-  let a := lift (rhs s C m x - rhs s C m y) - leading M m x (x-y)
+    Nonempty (Principal (Fin 3) (smooth m) S R (lift (x-y))
+      (lift (rhs s C m x - v)) b (cost c) (2*TorusGradient.unit) m δ) := by
+  let a := lift (rhs s C m x - rhs s C m y) - (∑ i, smooth m (A i (derivative i m (lift (x-y)))))
   let d := lift (rhs s C m y - v)
   refine ⟨{
-    A := M.A (TorusModes.filter m x)
+    A := A
     D := fun i => derivative i (2*m)
     r := a+d
     comm := fun _ => TorusKernel.filterCommutator hm p.translate _
@@ -73,10 +90,18 @@ theorem decompose {m : ℕ} {x y v : Phase} {b c δ : ℝ} (hm : 0 < m) (p : Poi
     lower := ?_
     equation := ?_ }⟩
   · rw [iso]
-    exact (norm_add_le a d).trans (add_le_add p.nonlinear ((iso _).trans_le defect))
-  · simp only [a,d,leading,exactOnBand]
+    exact (norm_add_le a d).trans (add_le_add nonlinear ((iso _).trans_le defect))
+  · simp only [a,d,exactOnBand]
     simp only [map_sub]
     abel
+
+theorem decompose {m : ℕ} {x y v : Phase} {b c δ : ℝ} (hm : 0 < m) (p : Point s C M m x y b c)
+    (defect : ‖rhs s C m y - v‖ ≤ δ) :
+    Nonempty (Principal (Fin 3) (smooth m) (operatorAt M m x) (change s C M m x)
+      (lift (x-y)) (lift (rhs s C m x - v)) b (cost c) (2*TorusGradient.unit) m δ) := by
+  exact decomposeAt s C (x := x) (A := M.A (TorusModes.filter m x)) hm
+    ⟨p.bounded,p.time,p.coeff,p.translate,p.product,p.budget,p.sym,p.positive,p.principal⟩
+    p.nonlinear defect
 
 def size (b K : ℝ) (y : Phase) := K + Real.sqrt b * ‖y‖
 def error (r : ℕ) (b K : ℝ) (y : Phase) (m : ℕ) := TorusTail.tail r m * size b K y

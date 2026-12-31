@@ -17,6 +17,7 @@ public import Gravity.Spectrum
 public import Gravity.SpinExtension
 public import Gravity.SpinLimit
 public import Gravity.SpinPulse
+public import Gravity.TorusFrozen
 public import Gravity.TorusRealization
 public import Gravity.Transport
 public import Gravity.Variation

@@ -55,7 +55,9 @@ run_cmd do
   -- Inspect the constructor domains as well as the theorem's public type.
   -- In particular the variation and spatial-estimate inputs must not wrap
   -- a field equation, stationarity or a measurement conclusion.
-  let inputs := [``Gravity.LegendreFlow.Model.mk, ``Gravity.LegendreFlow.Regular.mk,
+  let linearization := [``Gravity.TorusFrozen.Linearization.mk,
+    ``Gravity.TorusLinear.HessianForm, ``Gravity.TorusLinear.Gradients]
+  let inputs := linearization ++ [``Gravity.LegendreFlow.Model.mk, ``Gravity.LegendreFlow.Regular.mk,
     ``Gravity.Realization.Scheme.mk, ``Gravity.SpinChart.Chart.mk,
     ``Gravity.SpinRealization.Trajectory, ``Gravity.SpatialEnergy.Slice.mk,
     ``Gravity.SpatialEnergy.Witness.ambient, ``Gravity.SpatialEnergy.Principal.mk,
@@ -86,7 +88,7 @@ run_cmd do
   for root in [``Gravity.SpinExistence.realization, ``Gravity.SpinStandard.realization,
       ``Gravity.SpinContinuum.iterated, ``Gravity.SpinPulse.central,
       ``Gravity.EinsteinLimit.conditional, ``Gravity.TorusLimit.conditional,
-      ``Gravity.TorusRealization.realization] do
+      ``Gravity.TorusRealization.realization, ``Gravity.TorusFrozen.realization] do
     let realized := dependencies env root {}
     for dep in [``Gravity.SpinLimit.Drift, ``Gravity.SpinLimit.Read, ``Gravity.SpinLimit.observable] do
       if realized.contains dep then
@@ -113,7 +115,7 @@ run_cmd do
       (dependencies env root {})
     for dep in banned do
       if used.contains dep then throwError "Unexpected use of {dep} in {root}"
-  for name in [``Gravity.TorusRealization.Reference.mk, ``Gravity.TorusRealization.LocalBounds,
+  for name in linearization ++ [``Gravity.TorusRealization.Reference.mk, ``Gravity.TorusRealization.LocalBounds,
       ``Gravity.TorusRealization.CoefficientBounds, ``Gravity.TorusDensity.Atlas.mk,
       ``Gravity.TorusDensity.Representation.mk] do
     let some decl := env.find? name | throwError "Missing {name}"
@@ -125,6 +127,27 @@ run_cmd do
         ``Gravity.Continuation.Local, ``Gravity.SpinRealization.Trajectory,
         ``Gravity.EinsteinLimit.Limit, ``Gravity.HarmonicFlow.System] do
       if used.contains dep then throwError "Unexpected use of {dep} in {name}"
+  let finiteTests := [``Gravity.TorusRealization.CoefficientBounds, ``Gravity.TorusRealization.LocalBounds,
+    ``Gravity.TorusStability.Estimates, ``Gravity.TorusStability.Point, ``Gravity.TorusStability.Tests,
+    ``Gravity.TorusScheme.Stability, ``Gravity.Continuation.Local, ``Gravity.Continuation.Estimate]
+  for name in linearization do
+    let some decl := env.find? name | throwError "Missing {name}"
+    let used := decl.type.getUsedConstants.foldl (fun a n => dependencies env n a)
+      (dependencies env name {})
+    for dep in finiteTests ++ [``Gravity.TorusModes.filter, ``Gravity.TorusStability.rhs,
+        ``Gravity.TorusEmbedding.project, ``Gravity.TorusTaylor.width] do
+      if used.contains dep then throwError "Finite input {dep} in continuum hypothesis {name}"
+  let some frozen := env.find? ``Gravity.TorusFrozen.realization | throwError "Missing frozen theorem"
+  for dep in [``Gravity.TorusFrozen.Linearization, ``Gravity.EinsteinLimit.Limit,
+      ``Gravity.TorusRealization.Spectral, ``Gravity.TorusOrders.All, ``Gravity.ScalarExperiment.Recovery] do
+    unless frozen.type.getUsedConstants.contains dep do throwError "Missing {dep} from {frozen.name}"
+  for dep in forbidden ++ finiteTests ++ [``Gravity.SpinRealization.Trajectory,
+      ``Gravity.EinsteinLimit.Limit, ``Gravity.TorusRealization.Spectral, ``Gravity.TorusOrders.All] do
+    let input := frozen.type.find? fun e =>
+      match e with
+      | .forallE _ dom _ _ => dom.getUsedConstants.contains dep
+      | _ => false
+    if input.isSome then throwError "Unexpected input {dep} to {frozen.name}"
   let physical := dependencies env ``Gravity.TorusDensity.hamiltonianAt {}
   for dep in [``Gravity.TorusCoordinates.metric, ``Gravity.TorusGradient.gradient,
       ``Gravity.HarmonicDensity.offset, ``Gravity.HarmonicDensity.density,
@@ -224,14 +247,27 @@ run_cmd do
     ``Gravity.SpinSymmetry.preparation, ``Gravity.SpinSymmetry.capacity, ``Gravity.SpinSymmetry.dimension,
     ``Gravity.SpinSymmetry.triple, ``Gravity.SpinLogical.reduced, ``Gravity.SpinLogical.traceLift,
     ``Gravity.SpinLogical.factor, ``Gravity.SpinLogical.implement, ``Gravity.SpinCopy.projectedEstimate]
-  for (root, expected) in [(``Gravity.TorusRealization.realization,
-        [``Gravity.HarmonicInitial.initial, ``Gravity.HarmonicInitial.trialZero, ``Gravity.HarmonicInitial.affine,
+  let common := [``Gravity.HarmonicInitial.initial, ``Gravity.HarmonicInitial.trialZero, ``Gravity.HarmonicInitial.affine,
           ``Gravity.HarmonicInitial.harmonic, ``Gravity.HarmonicInitial.derivative, ``Gravity.HarmonicInitial.unique,
           ``Gravity.TorusMeasurement.logical, ``Gravity.TorusOrders.joint, ``Gravity.TorusOrders.uniform,
           ``Gravity.TorusOrders.changeOrder, ``Gravity.TorusOrders.loss, ``Gravity.TorusOrders.supported,
-          ``Gravity.TorusOrders.lowerEmbed, ``Gravity.TorusOrders.cost, ``Gravity.TorusOrders.upper] ++
-          measurement ++ wave ++ density ++ consistency ++
-          kernel ++ spatial ++ torus ++ synthesis),
+          ``Gravity.TorusOrders.lowerEmbed, ``Gravity.TorusOrders.cost, ``Gravity.TorusOrders.upper] ++ measurement ++ wave ++ density ++
+    consistency ++ kernel ++ spatial ++ torus ++ synthesis
+  let replaced := [``Gravity.TorusRealization.symmetrize, ``Gravity.TorusRealization.prepare,
+    ``Gravity.TorusRealization.allOrders, ``Gravity.TorusStability.stability, ``Gravity.TorusStability.decompose,
+    ``Gravity.TorusScheme.localData, ``Gravity.EinsteinLimit.conditional, ``Gravity.Continuation.family]
+  let reference := [``Gravity.TorusFrozen.trajectories, ``Gravity.TorusFrozen.rates,
+    ``Gravity.TorusFrozen.localEstimate, ``Gravity.TorusFrozen.projectionNear, ``Gravity.TorusFrozen.propagate,
+    ``Gravity.TorusFrozen.control, ``Gravity.TorusLinear.nonlinear, ``Gravity.TorusLinear.compare,
+    ``Gravity.TorusLinear.represent, ``Gravity.TorusLinear.gradients, ``Gravity.TorusTaylor.uniform,
+    ``Gravity.TorusTaylor.neighbourhood, ``Gravity.TorusTaylor.remainder, ``Gravity.TorusTaylor.dominated,
+    ``Gravity.TorusTaylor.absorb, ``Gravity.TorusStability.decomposeAt,
+    ``Gravity.Continuation.familyWithRadii, ``Gravity.EinsteinLimit.ofTrajectories]
+  let proof := dependencies env frozen.name {}
+  for dep in replaced do
+    if proof.contains dep then throwError "Unexpected use of {dep} in {frozen.name}"
+  for (root, expected) in [(``Gravity.TorusRealization.realization, common),
+      (``Gravity.TorusFrozen.realization, reference ++ common.filter (fun n => !replaced.contains n)),
       (``Gravity.TorusMeasurement.logical, measurement),
       (``Gravity.TorusStability.realization, spatial ++ torus ++ synthesis),
       (``Gravity.TorusLimit.conditional, torus ++ synthesis),

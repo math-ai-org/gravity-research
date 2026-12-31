@@ -71,11 +71,17 @@ python -m pip install -r src/requirements.txt
 python src/reproduce.py --verbose
 ```
 
-For the [Lean proofs](src/lean/), use the [pinned Lean toolchain](src/lean/lean-toolchain) and Mathlib revision.
+## Lean formalization
+
+Lean verifies the [fixed-resolution copy estimate](src/lean/Gravity/SpinCopy.lean) and a [sufficient copy count](src/lean/Gravity/TorusDecode.lean) as the spatial cutoff grows. For the spatial limit, [TorusFrozen.realization](src/lean/Gravity/TorusFrozen.lean) derives stability of the finite evolution from the linearization of the continuum Hamiltonian along a smooth reference solution.
+
+At base Sobolev order $s$, the proof controls the nonlinear error within a radius proportional to $M^{-(2s+3)}$ around that solution. [TorusTaylor](src/lean/Gravity/TorusTaylor.lean) bounds the Taylor remainder, and [TorusLinear](src/lean/Gravity/TorusLinear.lean) transfers the principal part to the filtered equations. The [continuation argument](src/lean/Gravity/Continuation.lean) proves that the finite trajectory stays within this radius for the full time interval. The same trajectory then satisfies every polynomial convergence rate.
+
+**The realization theorem is conditional.** For the density in §2.4, the continuum Hessian must still be identified with the specified wave system and its coefficient bounds verified. The [proof guide](src/README.md#scope-of-the-conditional-theorem) also describes the remaining geometric and measurement assumptions.
+
+With the [pinned Lean toolchain](src/lean/lean-toolchain) and Mathlib revision, run the axiom and [dependency checks](src/lean/ProofPaths.lean), then replay the library with the kernel checker.
 
 ```sh
 python src/lean/audit.py
 (cd src/lean && lake env leanchecker -v Gravity)
 ```
-
-Lean verifies the [fixed-resolution copy estimate](src/lean/Gravity/SpinCopy.lean) and a [sufficient copy count](src/lean/Gravity/TorusDecode.lean) as the spatial cutoff grows. The [Lean realization theorem](src/lean/Gravity/TorusRealization.lean) is conditional. The [proof guide](src/README.md#scope-of-the-conditional-theorem) separates the verified estimates from the remaining work on the gravitational density, geometric variation, constraint propagation and measurement construction.
