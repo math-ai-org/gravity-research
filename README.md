@@ -62,6 +62,8 @@ The same constraints can be read from the negative time derivatives of the momen
 
 ## What the result leaves open
 
+**Short-distance fluctuations.** The smooth pulse bound in Appendix J does not fix the sum of the variances of the normal energies in small cells. A [supplementary calculation](src/cell-fluctuations.md) gives the growth rate for the product state at the flat vacuum and shows how to suppress the initial cell fluctuations with a different preparation. The cell bound alone allows interactions with different dynamics.
+
 **Choice of Hamiltonian.** Appendix H.4 constructs two interactions with the same initial spin state, the same eleven initial canonical pairs and the same displacement bracket. On an expanding solution they predict initial scalar accelerations of $-3H$ and $-3H/2$. The null tests distinguish them. Selecting the interaction from information geometry alone remains open.
 
 **Quantum fluctuations.** The limit is classical. The copy error bound depends on spatial resolution. It does not yet control nonzero gravitational fluctuations as the cutoff is removed. [§5](https://math-ai-org.github.io/gravity-research/#scope)

@@ -3,6 +3,7 @@ module
 public import Gravity.Base
 public import Gravity.Canonical
 public import Gravity.CanonicalExchange
+public import Gravity.CellFluctuations
 public import Gravity.Composition
 public import Gravity.EinsteinLimit
 public import Gravity.Equilibrium

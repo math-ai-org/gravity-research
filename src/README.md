@@ -47,6 +47,8 @@ The same script integrates the homogeneous scalar alternatives from identical ca
 
 [The clock state check](python/check_clock_states.py) differentiates the clock momentum along the harmonic flow independently of the ADM constraints. A flat mode tests the difference between their fluctuations. For Theorem J.4 it builds one Gaussian from both sets of gradients at three times on a Gowdy solution with eleven harmonic pairs. It compares the joint information with (J.11), checks two further times without changing the state and repeats the calculation with ADM-only squeezing. At cutoff 5, joint squeezing reduces the total clock-rate information from $1.62\times10^{-4}$ to $6.61\times10^{-6}$. A separate test evaluates the commutator with the occupation difference on up to 6,400 three-level rows.
 
+The [cell calculation](cell-fluctuations.md) supplements Appendix J. The [numerical and symbolic check](python/check_cell_fluctuations.py) in the `entanglement` group evaluates the row decoder, the curvature gradient and three-dimensional mode sums for two choices of squeezing. It also tests the filtered bracket and compares interactions with matching initial data. [CellFluctuations.lean](lean/Gravity/CellFluctuations.lean) covers the finite shell and covariance bounds and an implication of the two-pulse uncertainty inequality.
+
 ## Lean Proofs
 
 Use the version in [lean-toolchain](lean/lean-toolchain) and the pinned Mathlib revision. The cache command is optional.
