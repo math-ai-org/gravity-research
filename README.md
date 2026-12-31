@@ -25,9 +25,9 @@ Spin singlet correlations give a Lorentzian signature on four calibrated probe d
 
 Eliminating the auxiliary connection gives the Einstein–Hilbert action with a minimally coupled scalar, up to a boundary term.
 
-$
+$$
 S=\int d^4x\,\sqrt{-\det g}\left(B R[g]-\tfrac12 g^{ab}\partial_a\phi\,\partial_b\phi\right).
-$
+$$
 
 The gravitational scale $B$ remains free, with $1/(2B)=8\pi G_{\mathrm N}$. Varying the scalar term with respect to the metric gives the stress tensor in the equation above. Varying it with respect to the scalar gives the wave equation. Two boosts of a scalar wave pair independently check the tensor speed and trace coefficient in the weak-field Hamiltonian. [§§2.2–2.4 and Appendices F–I](https://math-ai-org.github.io/gravity-research/#action)
 
@@ -73,11 +73,11 @@ python src/reproduce.py --verbose
 
 ## Lean formalization
 
-Lean verifies the [fixed-resolution copy estimate](src/lean/Gravity/SpinCopy.lean) and a [sufficient copy count](src/lean/Gravity/TorusDecode.lean) as the spatial cutoff grows. For the spatial limit, [TorusFrozen.realization](src/lean/Gravity/TorusFrozen.lean) derives stability of the finite evolution from the linearization of the continuum Hamiltonian along a smooth reference solution.
+[TorusTheorem.realization](src/lean/Gravity/TorusTheorem.lean) proves all three parts of Theorem 1.1. The proof fixes the spin Hamiltonian before choosing the initial data, derives the [copy bound](src/lean/Gravity/TorusCopyRate.lean) and proves [spatial convergence](src/lean/Gravity/TorusSobolevLimit.lean) of all eleven canonical pairs. It then proves the nonlinear Einstein–scalar equations and verifies the [scalar pulse](src/lean/Gravity/TorusRecovery.lean) and [graph state](src/lean/Gravity/TorusRealizedGraph.lean) measurements.
 
-At base Sobolev order $s$, the proof controls the nonlinear error within a radius proportional to $M^{-(2s+3)}$ around that solution. [TorusTaylor](src/lean/Gravity/TorusTaylor.lean) bounds the Taylor remainder, and [TorusLinear](src/lean/Gravity/TorusLinear.lean) transfers the principal part to the filtered equations. The [continuation argument](src/lean/Gravity/Continuation.lean) proves that the finite trajectory stays within this radius for the full time interval. The same trajectory then satisfies every polynomial convergence rate.
+The proof assumes initial data satisfying the ADM constraints and a smooth evolution of the gauge-fixed action (2.11) with positive lapse and positive definite spatial metric. Lean computes the [second variation](src/lean/Gravity/TorusDensityHessian.lean), proves [stability](src/lean/Gravity/TorusFrozen.lean) and shows that the [harmonic constraints propagate](src/lean/Gravity/TorusPropagation.lean).
 
-**The realization theorem is conditional.** For the density in §2.4, the continuum Hessian must still be identified with the specified wave system and its coefficient bounds verified. The [proof guide](src/README.md#scope-of-the-conditional-theorem) also describes the remaining geometric and measurement assumptions.
+The [decoder](src/lean/Gravity/TorusFromData.lean) takes only the coupling, an auxiliary Sobolev order and the initial data. The proof shows that its output agrees with every smooth evolution satisfying those hypotheses. The [flat vacuum example](src/lean/Gravity/TorusVacuum.lean) verifies the hypotheses directly. The [proof guide](src/README.md#theorem-11) maps each part of the theorem to its Lean statements.
 
 With the [pinned Lean toolchain](src/lean/lean-toolchain) and Mathlib revision, run the axiom and [dependency checks](src/lean/ProofPaths.lean), then replay the library with the kernel checker.
 

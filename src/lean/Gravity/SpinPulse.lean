@@ -45,8 +45,8 @@ theorem step (D : Device C K H) (hn : 0 < n)
     (regular : ∀ x ∈ K, ‖encode C x‖ < 1)
     {G : V → ℝ} (smooth : SmoothNear K G) (f : Test (Fin D.m))
     (realF : ∀ y, star (f y) = f y) (rep : ∀ x ∈ K, Represents C D.o f G x)
-    {Z : ℝ → V} {T : ℝ} (path : Trajectory C K G Z T)
-    {ψ : Train σ n} (input : Ready D (Z 0) ψ) {t : ℝ} (ht : |t| ≤ T) :
+    {Z : ℝ → V} {T : Slab} (path : Trajectory C K G Z T)
+    {ψ : Train σ n} (input : Ready D (Z 0) ψ) {t : ℝ} (ht : t ∈ T.closed) :
     Ready D (Z t) (evolve D f t ψ) := by
   refine ⟨fun J => (isometry
     (generatorSkew (SpinRows.hermitian D.ho _) f realF _) _ _).trans (input.1 J), ?_⟩
@@ -56,12 +56,12 @@ theorem step (D : Device C K H) (hn : 0 < n)
     Finset.single_le_sum (fun i _ => norm_nonneg (D.o i)) (Finset.mem_univ a)
   obtain ⟨c, law⟩ := SpinExistence.constants D.ho D.span
   let x := fun s => coordinates D.o (row C (Z s))
-  have ode (s : ℝ) (hs : |s| ≤ T) (a : Fin D.m) :
+  have ode (s : ℝ) (hs : s ∈ T.closed) (a : Fin D.m) :
       HasDerivAt (fun u => x u a) (field f (scaled n c) (x s) a) s := by
     obtain ⟨mem, v, dz, ham⟩ := path s hs
     exact canonical C D.ho law dz (regular _ mem)
       ((smooth _ mem).self_of_nhds.differentiableAt (by simp)) ham (rep _ mem) a
-  have limit := input.2.mul_const (Real.exp (driftCost f (scaled n c) L * T))
+  have limit := input.2.mul_const (Real.exp (driftCost f (scaled n c) L * T.radius))
   rw [zero_mul] at limit
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds limit
     (Eventually.of_forall fun _ => norm_nonneg _) ?_
@@ -97,31 +97,31 @@ def sample (D : Device C K H) (L : V →L[ℝ] ℝ) (x : V) (t s : ℝ) :=
 
 theorem displaced (D : Device C K H) (hn : 0 < n)
     (regular : ∀ x ∈ K, ‖encode C x‖ < 1) (smooth : SmoothNear K H)
-    {Z : ℝ → V} {T t : ℝ} (path : Trajectory C K H Z T) (ht : |t| ≤ T)
+    {Z : ℝ → V} {T : Slab} {t : ℝ} (path : Trajectory C K H Z T) (ht : t ∈ T.closed)
     {L : V →L[ℝ] ℝ} {d : V} (dual : ∀ y, C.form d y = L y)
     {s : ℝ} (stay : ∀ r : ℝ, |r| ≤ |s| → Z t + r • d ∈ K) :
     Tendsto (sample D L (Z 0) t s) atTop (𝓝 (H (Z t + s • d))) := by
-  have h₀ : |(0:ℝ)| ≤ T := by rw [abs_zero]; exact (abs_nonneg _).trans ht
+  have h₀ : 0 ∈ T.closed := T.zero
   have ready := start D hn (regular _ (path 0 h₀).1)
   have first := step D hn regular smooth D.f D.hf D.rep path ready ht
   let Y := fun r : ℝ => Z t + r • d
-  have pulse : Trajectory C K L Y |s| := by
+  have pulse : Trajectory C K L Y (Slab.segment s) := by
     intro r hr
-    refine ⟨stay r hr, d, ?_, fun y => ?_⟩
+    refine ⟨stay r (by simpa only [Slab.segmentRadius] using Slab.bound hr), d, ?_, fun y => ?_⟩
     · simpa only [one_smul] using! ((hasDerivAt_id' r).smul_const d).const_add (Z t)
     rw [dual, L.hasFDerivAt.fderiv]
   have hY : Y 0 = Z t := by simp [Y]
   rw [← hY] at first
   have second := step D hn regular (G := L)
     (fun _ _ => Eventually.of_forall fun _ => L.contDiff.contDiffAt)
-    (D.test L) (D.realTest L) (D.out L) pulse first (le_refl |s|)
+    (D.test L) (D.realTest L) (D.out L) pulse first (Slab.finish s)
   exact read D (stay _ le_rfl) second
 
 /-- Use three separate pulse preparations with a fixed nonzero pulse
 size. The denominator does not depend on J. -/
 theorem central (D : Device C K H) (hn : 0 < n)
     (regular : ∀ x ∈ K, ‖encode C x‖ < 1) (smooth : SmoothNear K H)
-    {Z : ℝ → V} {T t : ℝ} (path : Trajectory C K H Z T) (ht : |t| ≤ T)
+    {Z : ℝ → V} {T : Slab} {t : ℝ} (path : Trajectory C K H Z T) (ht : t ∈ T.closed)
     {L : V →L[ℝ] ℝ} {d : V} (dual : ∀ y, C.form d y = L y)
     {s : ℝ} (hs : s ≠ 0) (stay : ∀ r : ℝ, |r| ≤ |s| → Z t + r • d ∈ K)
     (A b D₀ p c l : ℝ)

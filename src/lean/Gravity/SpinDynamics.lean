@@ -1,4 +1,5 @@
 module
+public import Gravity.Slab
 public import Gravity.SpinFourier
 
 /-! Exact evolution of the finite operator. The comparison equation is
@@ -70,33 +71,39 @@ theorem forward {V : Type} [NormedAddCommGroup V] [NormedSpace ℝ V]
     (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left ht.2 hk)) (norm_nonneg _))
 
 theorem both {V : Type} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    {F G : ℝ → V} {K T : ℝ} (hk : 0 ≤ K)
-    (ode : ∀ s, |s| ≤ T → HasDerivAt F (G s) s)
-    (bound : ∀ s, |s| ≤ T → ‖G s‖ ≤ K * ‖F s‖)
-    (t : ℝ) (ht : |t| ≤ T) : ‖F t‖ ≤ ‖F 0‖ * Real.exp (K*T) := by
+    {F G : ℝ → V} {K : ℝ} {T : Slab} (hk : 0 ≤ K)
+    (ode : ∀ s, s ∈ T.closed → HasDerivAt F (G s) s)
+    (bound : ∀ s, s ∈ T.closed → ‖G s‖ ≤ K * ‖F s‖)
+    (t : ℝ) (ht : t ∈ T.closed) : ‖F t‖ ≤ ‖F 0‖ * Real.exp (K*T.radius) := by
   rcases le_total 0 t with h | h
-  · exact forward hk (fun s hs => ode s ((abs_of_nonneg hs.1).trans_le hs.2))
-      (fun s hs => bound s ((abs_of_nonneg hs.1).trans_le hs.2)) t ⟨h,(le_abs_self t).trans ht⟩
-  have hy (s : ℝ) (hs : s ∈ Icc 0 T) : |-s| ≤ T := by
-    rw [abs_neg, abs_of_nonneg hs.1]; exact hs.2
+  · have sub (s : ℝ) (hs : s ∈ Icc 0 t) : s ∈ T.closed :=
+      ⟨T.left.trans hs.1,hs.2.trans ht.2⟩
+    have q := forward hk (fun s hs => ode s (sub s hs))
+      (fun s hs => bound s (sub s hs)) t ⟨h,le_rfl⟩
+    exact q.trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr
+      (mul_le_mul_of_nonneg_left (ht.2.trans (le_max_right _ _)) hk)) (norm_nonneg _))
+  have hy (s : ℝ) (hs : s ∈ Icc 0 (-t)) : -s ∈ T.closed :=
+    ⟨ht.1.trans (le_neg.mpr hs.2),(neg_nonpos.mpr hs.1).trans T.right⟩
   have e := forward (F := fun s => F (-s)) (G := fun s => -G (-s)) hk
     (fun s hs => by
       simpa [Function.comp_def] using (ode _ (hy s hs)).scomp s (hasDerivAt_id' s).neg)
     (fun s hs => by rw [norm_neg]; exact bound _ (hy s hs))
-    (-t) ⟨neg_nonneg.mpr h, (neg_le_abs t).trans ht⟩
-  simpa using e
+    (-t) ⟨neg_nonneg.mpr h,le_rfl⟩
+  simp only [neg_neg,neg_zero] at e
+  exact e.trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr
+    (mul_le_mul_of_nonneg_left ((neg_le_neg ht.1).trans (le_max_left _ _)) hk)) (norm_nonneg _))
 
 /-- The classical orbit and a bound on the coordinate chart are inputs.
 Neither the quantum trajectory nor its error equation is an input. -/
-theorem comparison {O : ι → Op E} {c : ι → ι → ι → ℝ} {J L T : ℝ}
+theorem comparison {O : ι → Op E} {c : ι → ι → ι → ℝ} {J L : ℝ} {T : Slab}
     (ho : ∀ i, IsSelfAdjoint (O i)) (law : LieLaw O J c)
     (f : Test ι) (hf : ∀ y, conj (f y) = f y) (v : E)
     (hl : 0 ≤ L) (op : ∀ i, ‖O i‖ ≤ L) (x : ℝ → ι → ℝ)
-    (hx : ∀ s, |s| ≤ T → ∀ i, |x s i| ≤ L)
-    (ode : ∀ s, |s| ≤ T → ∀ i, HasDerivAt (fun u => x u i) (field f c (x s) i) s)
-    (t : ℝ) (ht : |t| ≤ T) :
+    (hx : ∀ s, s ∈ T.closed → ∀ i, |x s i| ≤ L)
+    (ode : ∀ s, s ∈ T.closed → ∀ i, HasDerivAt (fun u => x u i) (field f c (x s) i) s)
+    (t : ℝ) (ht : t ∈ T.closed) :
     ‖err O (x t) (flow (generator O f J) t v)‖ ≤
-      ‖err O (x 0) v‖ * Real.exp (driftCost f c L * T) := by
+      ‖err O (x 0) v‖ * Real.exp (driftCost f c L * T.radius) := by
   let D := generator O f J
   have hd := generatorSkew ho f hf J
   have h := both (F := deviation O D v x)

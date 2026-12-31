@@ -321,7 +321,7 @@
       <div class="project-links">
         <a href="gravity.pdf" aria-label="Paper PDF">Paper PDF</a>
         <a href="https://github.com/math-ai-org/gravity-research" aria-label="GitHub">GitHub</a>
-        <a href="https://github.com/math-ai-org/gravity-research/tree/main/src/lean" aria-label="Lean proofs">Lean proofs</a>
+        <a href="https://github.com/math-ai-org/gravity-research/blob/main/src/lean/Gravity/TorusTheorem.lean" aria-label="Lean proofs">Lean proofs</a>
         <a href="#citation" aria-label="Citation">Citation</a>
       </div>
     </div></div>
@@ -410,7 +410,7 @@
         </dl>
         <h3>Why the limit satisfies the Einstein equations</h3>
         <p>The initial harmonic condition sets the gauge vector to zero. The four initial constraints set its normal derivative to zero. The contracted Bianchi identity and the scalar equation give a homogeneous wave equation for this vector, so it stays zero. The gauge terms therefore drop out of the limiting field equations. At finite <i>M</i> or <i>J</i>, the constraints need not hold exactly.</p>
-        <p class="refs"><a href="gravity.pdf#page=6">§2.4 · Harmonic evolution</a> <a href="gravity.pdf#page=8">§3.2 · Encoding</a> <a href="gravity.pdf#page=10">§3.4 · Joint limit</a> <a href="gravity.pdf#page=15">Appendices A–B · Proofs</a> <a href="#lean">Lean · Spatial stability</a></p>
+        <p class="refs"><a href="gravity.pdf#page=6">§2.4 · Harmonic evolution</a> <a href="gravity.pdf#page=8">§3.2 · Encoding</a> <a href="gravity.pdf#page=10">§3.4 · Joint limit</a> <a href="gravity.pdf#page=15">Appendices A–B · Proofs</a> <a href="#lean">Lean · Theorem 1.1</a></p>
       </div>
     </div></section>
 
@@ -500,9 +500,10 @@ python -m pip install -r src/requirements.txt
 python src/reproduce.py extension --verbose</code></pre>
         <p>Run <code>python src/reproduce.py --verbose</code> for the full set of <a href="https://github.com/math-ai-org/gravity-research/blob/main/src/README.md">checks</a>.</p>
         <h3 id="lean">Lean proofs</h3>
-        <p>Lean verifies the <a href="https://github.com/math-ai-org/gravity-research/blob/main/src/lean/Gravity/SpinCopy.lean">copy estimate</a> at fixed resolution and a <a href="https://github.com/math-ai-org/gravity-research/blob/main/src/lean/Gravity/TorusDecode.lean">sufficient copy count</a> as the spatial cutoff grows. For the spatial limit, <a href="https://github.com/math-ai-org/gravity-research/blob/main/src/lean/Gravity/TorusFrozen.lean">TorusFrozen.realization</a> uses the linearized equations along the smooth continuum solution.</p>
-        <p>The difficulty is to show that the finite trajectory stays close enough for the linearization to control the nonlinear error. At Sobolev order <i>s</i>, the proof bounds the <a href="https://github.com/math-ai-org/gravity-research/blob/main/src/lean/Gravity/TorusTaylor.lean">Taylor remainder</a> within a radius proportional to <span class="math"><i>M</i><sup>−(2<i>s</i>+3)</sup></span>. It transfers the <a href="https://github.com/math-ai-org/gravity-research/blob/main/src/lean/Gravity/TorusLinear.lean">principal part</a> to the filtered equations and proves that the error stays below this radius throughout the interval. The same finite trajectory then satisfies every polynomial convergence rate.</p>
-        <p><strong>The theorem is conditional.</strong> Applying it to the density in §2.4 still requires a proof of the continuum Hessian formula and the coefficient bounds. The <a href="https://github.com/math-ai-org/gravity-research/blob/main/src/README.md#scope-of-the-conditional-theorem">proof guide</a> lists the remaining assumptions on geometric variation, constraint propagation and measurement.</p>
+        <p>The <a href="https://github.com/math-ai-org/gravity-research/blob/main/src/lean/Gravity/TorusTheorem.lean">Lean proof of Theorem 1.1</a> follows the same spin Hamiltonian through both limits. It proves the nonlinear Einstein–scalar equations and verifies two ways to measure geometry. Scalar pulse energies determine the spacetime metric. The graph state gives the inverse spatial metric and canonical momentum.</p>
+        <p>The proof assumes initial data satisfying the ADM constraints and a smooth evolution of the gauge-fixed action (2.11) with positive lapse and positive definite spatial metric. Lean derives the <a href="https://github.com/math-ai-org/gravity-research/blob/main/src/lean/Gravity/TorusFrozen.lean">stability estimate</a> and proves that the <a href="https://github.com/math-ai-org/gravity-research/blob/main/src/lean/Gravity/TorusPropagation.lean">harmonic constraints propagate</a>.</p>
+        <p>The <a href="https://github.com/math-ai-org/gravity-research/blob/main/src/lean/Gravity/TorusFromData.lean">decoder</a> uses only the coupling, an auxiliary Sobolev order and the initial data. Its output agrees with every smooth evolution satisfying the hypotheses. The <a href="https://github.com/math-ai-org/gravity-research/blob/main/src/lean/Gravity/TorusVacuum.lean">flat vacuum example</a> verifies those hypotheses directly.</p>
+        <p class="refs"><a href="gravity.pdf#page=2">Theorem 1.1</a> <a href="https://github.com/math-ai-org/gravity-research/blob/main/src/README.md#theorem-11">Proof guide</a> <a href="https://github.com/math-ai-org/gravity-research/tree/main/src/lean">Lean source</a></p>
         <p>With Lean 4.37.1 and Lake installed, build the library, audit the axioms and replay the proofs with the kernel checker.</p>
 <pre><code>python src/lean/audit.py
 (cd src/lean &amp;&amp; lake env leanchecker -v Gravity)</code></pre>

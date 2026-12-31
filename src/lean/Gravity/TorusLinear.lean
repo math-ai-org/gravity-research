@@ -18,12 +18,13 @@ theorem represent {x : Phase} (reg : project s m x ∈ domain (system s C) s m) 
     ∃ u : Modes m, embed s m u = rhs s C m x ∧
       ∀ a, symplectic s (embed s m u) (embed s m a) =
         dH s C (TorusModes.filter m x) (filtered s m a) := by
-  obtain ⟨J,solve⟩ := Continuation.solve (chart m) (embed s m) (symplectic s)
+  obtain ⟨J,solve⟩ := Continuation.solve
+    (SpinStandard.chart (κ := low m) (rowPos m)) (embed s m) (symplectic s)
     (fun u w => (form _ _ _ _).symm)
   let z := project s m x
-  let u := J (fderiv ℝ (restricted (resolution s C) m) z)
-  have ham : ∀ w, (chart m).form u w =
-      fderiv ℝ (restricted (resolution s C) m) z w := solve _
+  let u := J (fderiv ℝ (energy (system s C) ∘ filtered s m) z)
+  have ham : ∀ w, (inner ℂ u w).im =
+      fderiv ℝ (energy (system s C) ∘ filtered s m) z w := solve _
   have e : filtered s m z = TorusModes.filter m x := by
     rw [TorusScheme.filtered,ContinuousLinearMap.comp_apply,
       show z = project s m x from rfl,partialSum,absorption]

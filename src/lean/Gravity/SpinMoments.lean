@@ -136,15 +136,15 @@ theorem drift {O : ι → Op E} {c : ι → ι → ι → ℝ} {J : ℝ}
 def sumMap (ι E : Type) [Fintype ι] [NormedAddCommGroup E] [NormedSpace ℝ E] :=
   (PiLp.continuousLinearEquiv 1 ℝ (fun _ : ι => E)).symm.toContinuousLinearMap
 
-theorem comparison {O : ι → Op E} {c : ι → ι → ι → ℝ} {J L T : ℝ}
+theorem comparison {O : ι → Op E} {c : ι → ι → ι → ℝ} {J L : ℝ} {T : Slab}
     (ho : ∀ i, IsSelfAdjoint (O i)) (law : LieLaw O J c)
     (f : Test ι) (hf : ∀ y, conj (f y) = f y) (v : E)
     (hl : 0 ≤ L) (op : ∀ i, ‖O i‖ ≤ L) (x : ℝ → ι → ℝ)
-    (hx : ∀ s, |s| ≤ T → ∀ i, |x s i| ≤ L)
-    (ode : ∀ s, |s| ≤ T → ∀ i, HasDerivAt (fun u => x u i) (field f c (x s) i) s)
-    (t : ℝ) (ht : |t| ≤ T) :
+    (hx : ∀ s, s ∈ T.closed → ∀ i, |x s i| ≤ L)
+    (ode : ∀ s, s ∈ T.closed → ∀ i, HasDerivAt (fun u => x u i) (field f c (x s) i) s)
+    (t : ℝ) (ht : t ∈ T.closed) :
     delta O (x t) (flow (generator O f J) t v) ≤
-      delta O (x 0) v * Real.exp (rate f c L * T) := by
+      delta O (x 0) v * Real.exp (rate f c L * T.radius) := by
   let D := generator O f J
   have hd := generatorSkew ho f hf J
   let A := sumMap ι E

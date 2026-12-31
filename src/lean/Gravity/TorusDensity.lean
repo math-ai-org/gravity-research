@@ -222,18 +222,18 @@ theorem openPhase : IsOpen {x : Phase | x.fst ∈ A.region} :=
   A.openRegion.preimage (WithLp.fstL 2 ℝ H H).continuous
 
 open Filter TorusEmbedding in
-theorem eventuallyInside {U : ℝ → Phase} {Z : ∀ m, ℝ → Modes m} {T : ℝ}
-    (cont : ContinuousOn U (Set.Icc (-T) T)) (ok : ∀ t, |t| ≤ T → (U t).fst ∈ A.region)
-    (close : ∀ ε : ℝ, 0 < ε → ∀ᶠ m in atTop, ∀ t, |t| ≤ T →
+theorem eventuallyInside {U : ℝ → Phase} {Z : ∀ m, ℝ → Modes m} {T : Slab}
+    (cont : ContinuousOn U T.closed) (ok : ∀ t, t ∈ T.closed → (U t).fst ∈ A.region)
+    (close : ∀ ε : ℝ, 0 < ε → ∀ᶠ m in atTop, ∀ t, t ∈ T.closed →
       ‖embed s m (Z m t) - U t‖ < ε) :
-    ∀ᶠ m in atTop, ∀ t, |t| ≤ T → (TorusScheme.filtered s m (Z m t)).fst ∈ A.region := by
+    ∀ᶠ m in atTop, ∀ t, t ∈ T.closed → (TorusScheme.filtered s m (Z m t)).fst ∈ A.region := by
   have k := isCompact_Icc.image_of_continuousOn cont
   obtain ⟨r,hr,inside⟩ := k.exists_cthickening_subset_open (openPhase A)
-    (by rintro _ ⟨t,ht,rfl⟩; exact ok t (abs_le.mpr ht))
+    (by rintro _ ⟨t,ht,rfl⟩; exact ok t ht)
   filter_upwards [TorusScheme.uniform k (half_pos hr),close _ (half_pos hr)] with m h g
   intro t ht
   let y := TorusScheme.filtered s m (Z m t)
-  have mem : U t ∈ U '' Set.Icc (-T) T := ⟨t,abs_le.mp ht,rfl⟩
+  have mem : U t ∈ U '' T.closed := ⟨t,ht,rfl⟩
   refine inside (Metric.mem_cthickening_of_dist_le y (U t) r _ mem ?_)
   have a := TorusScheme.nonexpansive m (embed s m (Z m t)) (U t)
   rw [dist_eq_norm (embed s m (Z m t)) _] at a

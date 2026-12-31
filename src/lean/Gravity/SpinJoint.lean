@@ -74,8 +74,8 @@ variable [Nonempty σ]
 
 theorem bound (hn : 0 < n)
     (regular : ∀ x ∈ K, ‖encode C x‖ < 1) (smooth : SmoothNear K H)
-    {T : ℝ} {Z : ℝ → V} (path : Trajectory C K H Z T)
-    {J : ℕ} (hj : 0 < J) (A : V →L[ℝ] ℝ) {t : ℝ} (ht : |t| ≤ T) (time : |t| ≤ (n:ℝ)) :
+    {T : Slab} {Z : ℝ → V} (path : Trajectory C K H Z T)
+    {J : ℕ} (hj : 0 < J) (A : V →L[ℝ] ℝ) {t : ℝ} (ht : t ∈ T.closed) (time : |t| ≤ (n:ℝ)) :
     discrepancy D J Z A (A (Z t)) t ≤
       mass (D.test A) 1 * (size D / Real.sqrt J * Real.exp (exponent D*n)) := by
   let q := fun s => row C (Z s)
@@ -84,20 +84,21 @@ theorem bound (hn : 0 < n)
   have op (i : Fin D.m) : ‖D.o i‖ ≤ size D := by
     exact le_trans (Finset.single_le_sum (fun j _ => norm_nonneg (D.o j)) (Finset.mem_univ i))
       (le_add_of_nonneg_left zero_le_one)
-  have unit (s : ℝ) (hs : |s| ≤ |t|) : ‖q s‖ = 1 :=
-    chartUnit C (regular _ (path s (hs.trans ht)).1)
-  have ode (s : ℝ) (hs : |s| ≤ |t|) (a : Fin D.m) :
+  have unit (s : ℝ) (hs : s ∈ (Slab.segment t).closed) : ‖q s‖ = 1 :=
+    chartUnit C (regular _ (path s (Slab.toPoint ht hs)).1)
+  have ode (s : ℝ) (hs : s ∈ (Slab.segment t).closed) (a : Fin D.m) :
       HasDerivAt (fun u => coordinates D.o (q u) a)
         (field D.f (scaled n c) (coordinates D.o (q s)) a) s := by
-    obtain ⟨mem,v,dz,ham⟩ := path s (hs.trans ht)
+    obtain ⟨mem,v,dz,ham⟩ := path s (Slab.toPoint ht hs)
     exact canonical C D.ho law dz (regular _ mem)
       ((smooth _ mem).self_of_nhds.differentiableAt (by simp)) ham (D.rep _ mem) a
   have h := SpinMoments.comparison (SpinRows.hermitian D.ho _) (averageLaw law hn hj)
     D.f D.hf (power (q 0) (n*J)) (sizePos D).le
     (fun i => (uniform _ (Nat.mul_pos hn hj) i).trans (op i))
     (fun s => coordinates D.o (q s))
-    (fun s hs i => (expectBound (unit s hs) _).trans (op i)) ode t le_rfl
-  have init := product (Nat.mul_pos hn hj) D.ho (unit 0 (by simp))
+    (fun s hs i => (expectBound (unit s hs) _).trans (op i)) ode t (Slab.finish t)
+  rw [Slab.segmentRadius] at h
+  have init := product (Nat.mul_pos hn hj) D.ho (unit 0 (Slab.segment t).zero)
   have e := SpinMoments.read (SpinRows.hermitian D.ho (n*J)) (D.test A)
     (coordinates D.o (q t)) (state D.o n J D.f (q 0) t)
   have eq := value C (D.realTest A) (D.out A _ (path t ht).1)
@@ -113,8 +114,8 @@ theorem bound (hn : 0 < n)
 theorem weighted (hn : 0 < n)
     (regular : ∀ x ∈ K, ‖encode C x‖ < 1) (smooth : SmoothNear K H)
     {J : ℕ} (large : threshold D L w ≤ (J:ℝ))
-    {T : ℝ} {Z : ℝ → V} (path : Trajectory C K H Z T) {t : ℝ}
-    (ht : |t| ≤ T) (time : |t| ≤ (n:ℝ)) :
+    {T : Slab} {Z : ℝ → V} (path : Trajectory C K H Z T) {t : ℝ}
+    (ht : t ∈ T.closed) (time : |t| ≤ (n:ℝ)) :
     errorSum D L w J Z t ≤ (n:ℝ)⁻¹ := by
   obtain ⟨hj,h⟩ := copies D L w hn large
   apply le_trans _ h
@@ -132,8 +133,8 @@ def sobolev (n : ℕ) (k : ι → ℝ) (i : ι) := Real.sqrt ((1 + (k i)^2)^(n+1
 theorem modes (hn : 0 < n) (k : ι → ℝ)
     (regular : ∀ x ∈ K, ‖encode C x‖ < 1) (smooth : SmoothNear K H)
     {J : ℕ} (large : threshold D L (sobolev n k) ≤ (J:ℝ))
-    {T : ℝ} {Z : ℝ → V} (path : Trajectory C K H Z T) {t : ℝ}
-    (ht : |t| ≤ T) (time : |t| ≤ (n:ℝ)) {s : ℕ} (hs : s ≤ n+1) :
+    {T : Slab} {Z : ℝ → V} (path : Trajectory C K H Z T) {t : ℝ}
+    (ht : t ∈ T.closed) (time : |t| ≤ (n:ℝ)) {s : ℕ} (hs : s ≤ n+1) :
     Real.sqrt (∑ i, (1+(k i)^2)^s * (discrepancy D J Z (L i) (L i (Z t)) t)^2) ≤
       (n:ℝ)⁻¹ := by
   refine le_trans ?_ ((sumBound D L (sobolev n k) J Z t).trans
@@ -156,8 +157,8 @@ def budget (I : V →L[ℝ] E) : ℕ :=
 theorem reconstruct (hn : 0 < n)
     (regular : ∀ x ∈ K, ‖encode C x‖ < 1) (smooth : SmoothNear K H)
     (I : V →L[ℝ] E) {J : ℕ} (large : budget D I ≤ J)
-    {T : ℝ} {Z : ℝ → V} (path : Trajectory C K H Z T) {t : ℝ}
-    (ht : |t| ≤ T) (time : |t| ≤ (n:ℝ)) :
+    {T : Slab} {Z : ℝ → V} (path : Trajectory C K H Z T) {t : ℝ}
+    (ht : t ∈ T.closed) (time : |t| ≤ (n:ℝ)) :
     ‖I (SpinDecode.decode D J (Z 0) t) - I (Z t)‖ ≤ (n:ℝ)⁻¹ := by
   let _ := SpinDecode.finite C
   let b := Module.finBasis ℝ V
@@ -186,21 +187,21 @@ theorem diagonal {X τ : ℕ → Type} [∀ m, NormedAddCommGroup (X m)] [∀ m,
     (I : ∀ m, X m →L[ℝ] E)
     (regular : ∀ m x, x ∈ region m → ‖encode (chart m) x‖ < 1)
     (smooth : ∀ m, SmoothNear (region m) (ham m))
-    {Z : ∀ m, ℝ → X m} {U : ℝ → E} {T : ℝ}
+    {Z : ∀ m, ℝ → X m} {U : ℝ → E} {T : Slab}
     (traj : ∀ᶠ m : ℕ in atTop, Trajectory (chart m) (region m) (ham m) (Z m) T)
-    (close : ∀ ε : ℝ, 0 < ε → ∀ᶠ m : ℕ in atTop, ∀ t, |t| ≤ T → ‖I m (Z m t) - U t‖ < ε)
+    (close : ∀ ε : ℝ, 0 < ε → ∀ᶠ m : ℕ in atTop, ∀ t, t ∈ T.closed → ‖I m (Z m t) - U t‖ < ε)
     (ε : ℝ) (hε : 0 < ε) :
-    ∀ᶠ m : ℕ in atTop, ∀ J : ℕ, budget (D m) (I m) ≤ J → ∀ t, |t| ≤ T →
+    ∀ᶠ m : ℕ in atTop, ∀ J : ℕ, budget (D m) (I m) ≤ J → ∀ t, t ∈ T.closed →
       ‖I m (SpinDecode.decode (D m) J (Z m 0) t) - U t‖ < ε := by
   have big : Tendsto (fun m => (rows m:ℝ)) atTop atTop :=
     tendsto_natCast_atTop_atTop.comp (tendsto_atTop_mono (f := id)
       (fun m => by change m ≤ rows m; unfold rows; omega) tendsto_id)
-  filter_upwards [traj, close _ (half_pos hε), big.eventually (eventually_ge_atTop T),
+  filter_upwards [traj, close _ (half_pos hε), big.eventually (eventually_ge_atTop T.radius),
       big.inv_tendsto_atTop.eventually (gt_mem_nhds (half_pos hε))] with m tr near tm sm
   intro J large t ht
   refine (norm_sub_le_norm_sub_add_norm_sub _ (I m (Z m t)) _).trans_lt ?_
   have e := reconstruct (D m) (by unfold rows; omega) (regular m) (smooth m) (I m)
-    large tr ht (ht.trans tm)
+    large tr ht ((Slab.bound ht).trans tm)
   exact (add_lt_add (e.trans_lt sm) (near t ht)).trans_eq (add_halves ε)
 
 end Gravity.SpinJoint

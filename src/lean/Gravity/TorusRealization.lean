@@ -12,36 +12,37 @@ The coefficient and geometric hypotheses are explicit. -/
 noncomputable section
 @[expose] public section
 namespace Gravity.TorusRealization
+variable {profile : TorusScheme.Profile} [TorusScheme.Coding profile]
 open TorusModes TorusEmbedding TorusLegendre TorusStability TorusConsistency TorusLimit
 open TorusScheme SpinRealization Realization GaugeVariation Filter Set
 open LocalVariation (path)
 open scoped Topology
 
 variable (s : ℕ) (C : Coefficients) (M : Matrices)
-  {U V : ℝ → Phase} {T ρ b c B : ℝ} {A : TorusDensity.Atlas s C B}
+  {U V : ℝ → Phase} {T : Slab} {ρ b c B : ℝ} {A : TorusDensity.Atlas s C B}
 
 /-- The smoothness assumed of the gauge-fixed evolution in Theorem 1.1.
 No constraint equation or finite evolution occurs here. -/
-structure Reference (A : TorusDensity.Atlas s C B) (U V : ℝ → Phase) (T : ℝ) : Prop where
-  continuous : ContinuousOn U (Icc (-T) T)
+structure Reference (A : TorusDensity.Atlas s C B) (U V : ℝ → Phase) (T : Slab) : Prop where
+  continuous : ContinuousOn U T.closed
   velocity : ContinuousOn V (TimeTest.interiorTime T)
-  derivative : ∀ t, |t| ≤ T → HasDerivAt U (V t) t
-  regular : ∀ t, |t| ≤ T → (U t).fst ∈ A.region
+  derivative : ∀ t, t ∈ T.closed → HasDerivAt U (V t) t
+  regular : ∀ t, t ∈ T.closed → (U t).fst ∈ A.region
   data : ∀ n, Bounded U T n
   speed : ∀ n, Bounded V T n
-  gaugeFlow : ∀ t, |t| ≤ T → ∀ m w, symplectic s (V t) (embed s m w) =
+  gaugeFlow : ∀ t, t ∈ T.closed → ∀ m w, symplectic s (V t) (embed s m w) =
     dH s C (U t) (embed s m w)
 
-def LocalBounds (U : ℝ → Phase) (T ρ b c : ℝ) :=
-  ∀ᶠ m in atTop, ∀ t, |t| ≤ T → ∀ z : Modes m, ‖embed s m z - U t‖ ≤ ρ →
+def LocalBounds (U : ℝ → Phase) (T : Slab) (ρ b c : ℝ) :=
+  ∀ᶠ m in atTop, ∀ t, t ∈ T.closed → ∀ z : Modes m, ‖embed s m z - U t‖ ≤ ρ →
     Point s C M m (embed s m z) (U t) b c
 
-theorem prepare (nz : B ≠ 0) (pt : 0 < T) (ref : Reference s C A U V T)
+theorem prepare (nz : B ≠ 0) (ref : Reference s C A U V T)
     (localBounds : LocalBounds s C M U T ρ b c) {r : ℕ} (hr : 0 < r) :
     ∃ K : ℝ, ∃ y : Phase, 0 ≤ K ∧ U 0 = TorusTail.smoother r y ∧
       Tests s C M U V T ρ b c K r := by
   obtain ⟨_,_,high⟩ := ref.data r
-  obtain ⟨y,e,_⟩ := high 0 (by simpa using pt.le)
+  obtain ⟨y,e,_⟩ := high 0 T.zero
   obtain ⟨K,hk,est⟩ := consistency s C hr ref.continuous
     (fun t ht => TorusDensity.regular A nz (ref.regular t ht))
     (fun t ht => finiteTests s C (ref.gaugeFlow t ht)) (ref.data _) (ref.speed _)
@@ -49,17 +50,17 @@ theorem prepare (nz : B ≠ 0) (pt : 0 < T) (ref : Reference s C A U V T)
   filter_upwards [est,localBounds] with m h g
   exact fun t ht => ⟨h t ht,g t ht⟩
 
-def Spectral (U : ℝ → Phase) (Z : ∀ m, ℝ → Modes m) (T : ℝ) :=
+def Spectral (U : ℝ → Phase) (Z : ∀ m, ℝ → Modes m) (T : Slab) :=
   TorusOrders.Rapid s U Z T
 
-theorem allOrders (nz : B ≠ 0) (pt : 0 < T) (hb : 0 ≤ b) (hc : 0 ≤ c)
+theorem allOrders (nz : B ≠ 0) (hb : 0 ≤ b) (hc : 0 ≤ c)
     (ref : Reference s C A U V T) (localBounds : LocalBounds s C M U T ρ b c)
     {Z : ∀ m, ℝ → Modes m} (start : ∀ m, Z m 0 = project s m (U 0))
     (traj : ∀ᶠ m in atTop, Trajectory (chart m) (domain (system s C) s m)
-      (restricted (resolution s C) m) (Z m) T ∧ ∀ t, |t| ≤ T → ‖embed s m (Z m t) - U t‖ ≤ ρ) :
+      (restricted (resolution s C) m) (Z m) T ∧ ∀ t, t ∈ T.closed → ‖embed s m (Z m t) - U t‖ ≤ ρ) :
     Spectral s U Z T := by
   intro r hr
-  obtain ⟨K,y,hk,init,tests⟩ := prepare s C M nz pt ref localBounds hr
+  obtain ⟨K,y,hk,init,tests⟩ := prepare s C M nz ref localBounds hr
   have hu := TorusGradient.unitPos
   refine ⟨(TorusGradient.unit^r)⁻¹ * size b K y * scaleFactor b c T,
     by unfold size scaleFactor; positivity,?_⟩
@@ -68,7 +69,7 @@ theorem allOrders (nz : B ≠ 0) (pt : 0 < T) (hb : 0 ≤ b) (hc : 0 ≤ c)
   have h₁ : 0 ≤ TorusStability.cost c := mul_nonneg (TorusKernel.momentPos _) hc
   have h₂ : 0 ≤ 2*TorusGradient.unit := by positivity
   filter_upwards [eventually_gt_atTop 0,traj,est] with m hm pair data
-  obtain ⟨A,R,w,hδ,e₀,e⟩ := data T pt.le le_rfl (Z m) (start m) pair.1 pair.2
+  obtain ⟨A,R,w,hδ,e₀,e⟩ := data T Set.Subset.rfl (Z m) (start m) pair.1 pair.2
   intro t ht
   have bound := SpatialEnergy.uniformWitness (by exact_mod_cast hm : (0:ℝ) < m)
     hb h₁ h₂ hδ e₀ (fun t ht => (e t ht).1) (fun t ht => (e t ht).2.1)
@@ -93,8 +94,8 @@ def matrices (N : WaveData) : Matrices where
   S w := TorusWave.metric (fields N w) N.scale
   A w := TorusWave.principal (fields N w)
 
-def CoefficientBounds (N : WaveData) (U : ℝ → Phase) (T ρ b c : ℝ) :=
-  ∀ᶠ m in atTop, ∀ t, |t| ≤ T → ∀ z : Modes m, ‖embed s m z - U t‖ ≤ ρ →
+def CoefficientBounds (N : WaveData) (U : ℝ → Phase) (T : Slab) (ρ b c : ℝ) :=
+  ∀ᶠ m in atTop, ∀ t, t ∈ T.closed → ∀ z : Modes m, ‖embed s m z - U t‖ ≤ ρ →
     (∃ ell, TorusWave.Regular (fields N (filtered s m z)) N.scale ell) ∧
     Estimates s C (matrices N) m (embed s m z) (U t) b c
 
@@ -112,12 +113,12 @@ theorem identify (A : TorusDensity.Atlas s C B) (nz : B ≠ 0) {m : ℕ}
     (D : Apparatus s C m) {z : ℝ → Modes m}
     (traj : Trajectory (chart m) (domain (system s C) s m)
         (restricted (resolution s C) m) z T)
-    (inside : ∀ t, |t| ≤ T → (filtered s m (z t)).fst ∈ A.region) :
+    (inside : ∀ t, t ∈ T.closed → (filtered s m (z t)).fst ∈ A.region) :
     Trajectory (chart m) (domain (system s C) s m)
       (TorusDensity.hamiltonianAt s B A.tetrad m) z T ∧
-    ∀ t, |t| ≤ T → SpinChart.Represents (chart m) D.o D.f
+    ∀ t, t ∈ T.closed → SpinChart.Represents (chart m) D.o D.f
       (TorusDensity.hamiltonianAt s B A.tetrad m) (z t) := by
-  have near (t : ℝ) (ht : |t| ≤ T) :
+  have near (t : ℝ) (ht : t ∈ T.closed) :
       restricted (resolution s C) m =ᶠ[𝓝 (z t)] TorusDensity.hamiltonianAt s B A.tetrad m := by
     filter_upwards [(filtered s m).continuous.continuousAt
       ((TorusDensity.openPhase A).mem_nhds (inside t ht))] with w hw
@@ -140,9 +141,9 @@ theorem realization {Y α : Type} [NormedAddCommGroup Y] [InnerProductSpace ℝ 
     (A : TorusDensity.Atlas s C B) (frames : α → LocalVariation.Input (system s C) B) (base : α) (unit : 2*B*g^2 = 1) :
     ∃ D : ∀ m, Apparatus s C m, (∀ m, SpinDecode.Observables (D m)) ∧
     (∀ m, 0 < m → TorusMeasurement.Logical (D m)) ∧
-    ∀ (U V : ℝ → Phase) (T ρ b c : ℝ) (N : WaveData),
-    0 < T → 0 < ρ → 0 ≤ b → 0 ≤ c → Reference s C A U V T → CoefficientBounds s C N U T ρ b c →
-    (∀ a t, |t| < T → U t ∈ (frames a).region) →
+    ∀ (U V : ℝ → Phase) (T : Slab) (ρ b c : ℝ) (N : WaveData),
+    T.lo < T.hi → 0 < ρ → 0 ≤ b → 0 ≤ c → Reference s C A U V T → CoefficientBounds s C N U T ρ b c →
+    (∀ a t, t ∈ T.core → U t ∈ (frames a).region) →
     Geometry (path (frames base) U V) (fun a => path (frames a) U V) T →
     Reduction Y (path (frames base) U V) T → HarmonicInitial.Data (path (frames base) U V) g →
     ∃ Z : ∀ m, ℝ → Modes m, (∀ m, Z m 0 = project s m (U 0)) ∧
@@ -150,22 +151,22 @@ theorem realization {Y α : Type} [NormedAddCommGroup Y] [InnerProductSpace ℝ 
         (restricted (resolution s C) m) (Z m) T ∧
         Trajectory (chart m) (domain (system s C) s m)
         (TorusDensity.hamiltonianAt s B A.tetrad m) (Z m) T ∧
-        ∀ t, |t| ≤ T → SpinChart.Represents (chart m) (D m).o (D m).f
+        ∀ t, t ∈ T.closed → SpinChart.Represents (chart m) (D m).o (D m).f
           (TorusDensity.hamiltonianAt s B A.tetrad m) (Z m t)) ∧
       Spectral s U Z T ∧ Joint s C D Z U T ∧ TorusOrders.All D U Z T ∧
       EinsteinLimit.Limit (resolution s C) D Z U V T (frames base) g ∧
-      ∀ t, |t| ≤ T → ScalarExperiment.Recovery (resolution s C) D Z t (U t) := by
+      ∀ t, t ∈ T.closed → ScalarExperiment.Recovery (resolution s C) D Z t (U t) := by
   obtain ⟨D,obs,main⟩ := TorusStability.realization s C (Y := Y) frames base unit
   refine ⟨D,obs,fun m hm => TorusMeasurement.logical hm (D m),?_⟩
   intro U V T ρ b c N pt pρ hb hc ref coeff reg geom wave data
   have nz : B ≠ 0 := by intro e; simp [e] at unit
   have localBounds := symmetrize s C N coeff
-  obtain ⟨K,y,hk,init,tests⟩ := prepare s C (matrices N) nz pt ref localBounds zero_lt_one
+  obtain ⟨K,y,hk,init,tests⟩ := prepare s C (matrices N) nz ref localBounds zero_lt_one
   obtain ⟨Z,start,traj,result,joint,read⟩ := main U V T ρ b c K 1 y (matrices N) pt pρ ref.continuous
     ref.velocity hb hc hk zero_lt_one init ref.derivative
     (fun t ht => TorusDensity.regular A nz (ref.regular t ht)) tests reg geom wave (HarmonicInitial.initial data)
   have rates : Spectral s U Z T := by
-    apply allOrders s C (matrices N) nz pt hb hc ref localBounds start
+    apply allOrders s C (matrices N) nz hb hc ref localBounds start
     filter_upwards [traj,result.2.2.2.2.1 ρ pρ] with m h near
     exact ⟨h.1,fun t ht => (near t ht).le⟩
   refine ⟨Z,start,?_,rates,joint,

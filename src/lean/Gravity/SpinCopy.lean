@@ -20,8 +20,8 @@ def gradient (f : Test ι) (x : ι → ℝ) (p : ι) :=
 def rowH (o : ι → Op (Row σ)) (n : ℕ) (f : Test ι) (q : Row σ) : Op (Row σ) :=
   ∑ p, ((n : ℝ)⁻¹ * gradient f (coordinates o q) p) • o p
 
-def RowEquation (o : ι → Op (Row σ)) (n : ℕ) (f : Test ι) (q : ℝ → Row σ) (T : ℝ) :=
-  ∀ t, |t| ≤ T → HasDerivAt q (-(I • rowH o n f (q t) (q t))) t
+def RowEquation (o : ι → Op (Row σ)) (n : ℕ) (f : Test ι) (q : ℝ → Row σ) (T : Slab) :=
+  ∀ t, t ∈ T.closed → HasDerivAt q (-(I • rowH o n f (q t) (q t))) t
 
 theorem rowHermitian {o : ι → Op (Row σ)} (ho : ∀ a, IsSelfAdjoint (o a))
     (n : ℕ) (f : Test ι) (q : Row σ) : IsSelfAdjoint (rowH o n f q) := by
@@ -87,17 +87,17 @@ theorem lieField {o : ι → Op (Row σ)} {c : ι → ι → ι → ℝ} (law : 
 
 theorem coordinatesODE {o : ι → Op (Row σ)} {c : ι → ι → ι → ℝ}
     (ho : ∀ a, IsSelfAdjoint (o a)) (law : LieLaw o 1 c)
-    {n : ℕ} {f : Test ι} {q : ℝ → Row σ} {T : ℝ} (ode : RowEquation o n f q T)
-    (t : ℝ) (ht : |t| ≤ T) (a : ι) :
+    {n : ℕ} {f : Test ι} {q : ℝ → Row σ} {T : Slab} (ode : RowEquation o n f q T)
+    (t : ℝ) (ht : t ∈ T.closed) (a : ι) :
     HasDerivAt (fun s => coordinates o (q s) a)
       (field f (scaled n c) (coordinates o (q t)) a) t := by
   rw [← lieField law]
   exact ehrenfest (rowHermitian ho n f _) (o a) (ode t ht)
 
 theorem normRow {o : ι → Op (Row σ)} (ho : ∀ a, IsSelfAdjoint (o a))
-    {n : ℕ} {f : Test ι} {q : ℝ → Row σ} {T : ℝ} (ode : RowEquation o n f q T)
-    (hq : ‖q 0‖ = 1) (t : ℝ) (ht : |t| ≤ T) : ‖q t‖ = 1 := by
-  have hd (s : ℝ) (hs : |s| ≤ T) :
+    {n : ℕ} {f : Test ι} {q : ℝ → Row σ} {T : Slab} (ode : RowEquation o n f q T)
+    (hq : ‖q 0‖ = 1) (t : ℝ) (ht : t ∈ T.closed) : ‖q t‖ = 1 := by
+  have hd (s : ℝ) (hs : s ∈ T.closed) :
       HasDerivAt (fun u => expect 1 (q u) - 1) 0 s := by
     have h := (ehrenfest (rowHermitian ho n f _) 1 (ode s hs)).sub_const 1
     rw [one_mul, mul_one, sub_self] at h
@@ -123,14 +123,14 @@ variance nor a drift representation occurs among the hypotheses. -/
 theorem projectedEstimate [Nonempty σ] {o : ι → Op (Row σ)} {c : ι → ι → ι → ℝ}
     (ho : ∀ a, IsSelfAdjoint (o a)) (law : LieLaw o 1 c)
     {n J : ℕ} (hn : 0 < n) (hj : 0 < J) {f : Test ι} (hf : ∀ y, conj (f y) = f y)
-    (g : Test ι) {q : ℝ → Row σ} {T L : ℝ} (unit : ∀ s, |s| ≤ T → ‖q s‖ = 1)
-    (ode : ∀ s, |s| ≤ T → ∀ a, HasDerivAt (fun u => coordinates o (q u) a)
+    (g : Test ι) {q : ℝ → Row σ} {T : Slab} {L : ℝ} (unit : ∀ s, s ∈ T.closed → ‖q s‖ = 1)
+    (ode : ∀ s, s ∈ T.closed → ∀ a, HasDerivAt (fun u => coordinates o (q u) a)
       (field f (scaled n c) (coordinates o (q s)) a) s)
     (hl : 0 ≤ L) (op : ∀ a, ‖o a‖ ≤ L)
-    (t : ℝ) (ht : |t| ≤ T) :
+    (t : ℝ) (ht : t ∈ T.closed) :
     error o n J f g q t ≤
-      (readCost g * (2*L)) * Real.exp (driftCost f (scaled n c) L*T) / Real.sqrt (n*J : ℕ) := by
-  have hq := unit 0 (by rw [abs_zero]; exact (abs_nonneg _).trans ht)
+      (readCost g * (2*L)) * Real.exp (driftCost f (scaled n c) L*T.radius) / Real.sqrt (n*J : ℕ) := by
+  have hq := unit 0 T.zero
   have hnJ := Nat.mul_pos hn hj
   have ha := SpinRows.hermitian ho (n*J)
   have e := SpinDynamics.comparison ha (averageLaw law hn hj) f hf (power (q 0) (n*J)) hl
@@ -146,27 +146,27 @@ theorem projectedEstimate [Nonempty σ] {o : ι → Op (Row σ)} {c : ι → ι 
 theorem estimate [Nonempty σ] {o : ι → Op (Row σ)} {c : ι → ι → ι → ℝ}
     (ho : ∀ a, IsSelfAdjoint (o a)) (law : LieLaw o 1 c)
     {n J : ℕ} (hn : 0 < n) (hj : 0 < J) {f : Test ι} (hf : ∀ y, conj (f y) = f y)
-    (g : Test ι) {q : ℝ → Row σ} {T L : ℝ} (ode : RowEquation o n f q T)
+    (g : Test ι) {q : ℝ → Row σ} {T : Slab} {L : ℝ} (ode : RowEquation o n f q T)
     (hq : ‖q 0‖ = 1) (hl : 0 ≤ L) (op : ∀ a, ‖o a‖ ≤ L)
-    (t : ℝ) (ht : |t| ≤ T) :
+    (t : ℝ) (ht : t ∈ T.closed) :
     error o n J f g q t ≤
-      (readCost g * (2*L)) * Real.exp (driftCost f (scaled n c) L*T) / Real.sqrt (n*J : ℕ) := by
+      (readCost g * (2*L)) * Real.exp (driftCost f (scaled n c) L*T.radius) / Real.sqrt (n*J : ℕ) := by
   exact projectedEstimate ho law hn hj hf g (normRow ho ode hq)
     (coordinatesODE ho law ode) hl op t ht
 
 theorem projectedLimit [Nonempty σ] {o : ι → Op (Row σ)} {c : ι → ι → ι → ℝ}
     (ho : ∀ a, IsSelfAdjoint (o a)) (law : LieLaw o 1 c)
     {n : ℕ} (hn : 0 < n) {f : Test ι} (hf : ∀ y, conj (f y) = f y)
-    (g : Test ι) {q : ℝ → Row σ} {T : ℝ} (unit : ∀ s, |s| ≤ T → ‖q s‖ = 1)
-    (ode : ∀ s, |s| ≤ T → ∀ a, HasDerivAt (fun u => coordinates o (q u) a)
+    (g : Test ι) {q : ℝ → Row σ} {T : Slab} (unit : ∀ s, s ∈ T.closed → ‖q s‖ = 1)
+    (ode : ∀ s, s ∈ T.closed → ∀ a, HasDerivAt (fun u => coordinates o (q u) a)
       (field f (scaled n c) (coordinates o (q s)) a) s)
     {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ J : ℕ in atTop, ∀ t : ℝ, |t| ≤ T → error o n J f g q t < ε := by
+    ∀ᶠ J : ℕ in atTop, ∀ t : ℝ, t ∈ T.closed → error o n J f g q t < ε := by
   let L := ∑ a, ‖o a‖
   have hl : 0 ≤ L := Finset.sum_nonneg fun _ _ => norm_nonneg _
   have op (a : ι) : ‖o a‖ ≤ L := Finset.single_le_sum (fun i _ => norm_nonneg (o i))
     (Finset.mem_univ a)
-  have r := SpinLimit.rateLimit (readCost g * (2*L)) (driftCost f (scaled n c) L) T
+  have r := SpinLimit.rateLimit (readCost g * (2*L)) (driftCost f (scaled n c) L) T.radius
   have step := (tendsto_atTop_mono (f := id) (g := fun J : ℕ => n*J)
     (fun j => Nat.le_mul_of_pos_left j hn) tendsto_id)
   filter_upwards [eventually_gt_atTop 0, (r.comp step).eventually (gt_mem_nhds hε)] with J hj hJ
@@ -175,9 +175,9 @@ theorem projectedLimit [Nonempty σ] {o : ι → Op (Row σ)} {c : ι → ι →
 theorem uniformLimit [Nonempty σ] {o : ι → Op (Row σ)} {c : ι → ι → ι → ℝ}
     (ho : ∀ a, IsSelfAdjoint (o a)) (law : LieLaw o 1 c)
     {n : ℕ} (hn : 0 < n) {f : Test ι} (hf : ∀ y, conj (f y) = f y)
-    (g : Test ι) {q : ℝ → Row σ} {T : ℝ} (ode : RowEquation o n f q T)
+    (g : Test ι) {q : ℝ → Row σ} {T : Slab} (ode : RowEquation o n f q T)
     (hq : ‖q 0‖ = 1) {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ J : ℕ in atTop, ∀ t : ℝ, |t| ≤ T → error o n J f g q t < ε := by
+    ∀ᶠ J : ℕ in atTop, ∀ t : ℝ, t ∈ T.closed → error o n J f g q t < ε := by
   exact projectedLimit ho law hn hf g (normRow ho ode hq) (coordinatesODE ho law ode) hε
 
 end Gravity.SpinCopy

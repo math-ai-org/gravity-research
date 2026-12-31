@@ -22,20 +22,20 @@ variable {E Q P W : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Comp
   {L : Model E Q P W} {B g : ℝ}
 
 def Limit (S : Scheme L X σ) (D : ∀ m, Device (S.C m) (S.K m) (restricted S m))
-    (Z : ∀ m, ℝ → X m) (U V : ℝ → E) (T : ℝ) (F : LocalVariation.Input L B) (g : ℝ) :=
+    (Z : ∀ m, ℝ → X m) (U V : ℝ → E) (T : Slab) (F : LocalVariation.Input L B) (g : ℝ) :=
     (∀ l : E →L[ℝ] ℝ, ∀ ε : ℝ, 0 < ε →
-      ∀ᶠ m : ℕ in atTop, ∀ᶠ J : ℕ in atTop, ∀ t, |t| ≤ T →
+      ∀ᶠ m : ℕ in atTop, ∀ᶠ J : ℕ in atTop, ∀ t, t ∈ T.closed →
         discrepancy (D m) J (Z m) (l.comp (S.embed m)) (l (U t)) t < ε) ∧
-    (∀ ε : ℝ, 0 < ε → ∀ᶠ m : ℕ in atTop, ∀ᶠ J : ℕ in atTop, ∀ t, |t| ≤ T →
+    (∀ ε : ℝ, 0 < ε → ∀ᶠ m : ℕ in atTop, ∀ᶠ J : ℕ in atTop, ∀ t, t ∈ T.closed →
       ‖S.embed m (SpinDecode.decode (D m) J (Z m 0) t) - U t‖ < ε) ∧
-    (∀ t, |t| ≤ T → PulseLimit.Tests S D Z t (U t) ∧
+    (∀ t, t ∈ T.closed → PulseLimit.Tests S D Z t (U t) ∧
       ∀ (P : ScalarReadout.Probes S Z t (U t)) (M : ScalarResponse.ADM),
         ScalarReadout.Coupling (energy L) (U t) P.v P.s M →
         ScalarReadout.Matches D P M ∧ ∀ N, ScalarReadout.Matches D P N →
           M.N = N.N ∧ M.C.β = N.C.β ∧ M.q = N.q) ∧
     (∀ ε : ℝ, 0 < ε → ∀ᶠ m : ℕ in atTop, ∀ J : ℕ, SpinJoint.budget (D m) (S.embed m) ≤ J →
-      ∀ t, |t| ≤ T → ‖S.embed m (SpinDecode.decode (D m) J (Z m 0) t) - U t‖ < ε) ∧
-    (∀ ε : ℝ, 0 < ε → ∀ᶠ m : ℕ in atTop, ∀ t, |t| ≤ T → ‖S.embed m (Z m t) - U t‖ < ε) ∧
+      ∀ t, t ∈ T.closed → ‖S.embed m (SpinDecode.decode (D m) J (Z m 0) t) - U t‖ < ε) ∧
+    (∀ ε : ℝ, 0 < ε → ∀ᶠ m : ℕ in atTop, ∀ t, t ∈ T.closed → ‖S.embed m (Z m t) - U t‖ < ε) ∧
     EinsteinScalar (path F U V) g T
 
 theorem ofTrajectories {ι Ω Y α : Type} [Fintype ι] [MeasurableSpace Ω]
@@ -44,21 +44,21 @@ theorem ofTrajectories {ι Ω Y α : Type} [Fintype ι] [MeasurableSpace Ω]
     (frames : α → LocalVariation.Input L B) (base : α) (unit : 2*B*g^2 = 1) :
     ∃ D : ∀ m, Device (S.C m) (S.K m) (restricted S m),
     (∀ m, SpinDecode.Observables (D m)) ∧
-    ∀ (Z : ∀ m, ℝ → X m) (U V : ℝ → E) (T : ℝ)
+    ∀ (Z : ∀ m, ℝ → X m) (U V : ℝ → E) (T : Slab)
       (A R : ℕ → ℝ → SpatialEnergy.Op E) (W' : ℕ → ℝ → E) (δ : ℕ → ℝ) (b c d : ℝ),
-    0 < T → ContinuousOn V (TimeTest.interiorTime T) →
+    T.lo < T.hi → ContinuousOn V (TimeTest.interiorTime T) →
     0 ≤ b → 0 ≤ c → 0 ≤ d → Tendsto δ atTop (𝓝 0) →
-    (∀ t, |t| < T → HasDerivAt U (V t) t ∧ ContDiffAt ℝ 1 (energy L) (U t) ∧
+    (∀ t, t ∈ T.core → HasDerivAt U (V t) t ∧ ContDiffAt ℝ 1 (energy L) (U t) ∧
       Regular L (U t)) →
     (∀ᶠ m : ℕ in atTop, Trajectory (S.C m) (S.K m) (restricted S m) (Z m) T ∧
-      ∀ s, |s| < T → DifferentiableAt ℝ (energy L) (S.filter m (S.embed m (Z m s)))) →
+      ∀ s, s ∈ T.core → DifferentiableAt ℝ (energy L) (S.filter m (S.embed m (Z m s)))) →
     (∀ᶠ m : ℕ in atTop,
       let e := fun s => S.embed m (Z m s) - U s
       0 ≤ δ m ∧ SpatialEnergy.energy (A m 0) (e 0) ≤ (δ m)^2 ∧
-      ∀ s, |s| ≤ T → HasDerivAt e (W' m s) s ∧ HasDerivAt (A m) (R m s) s ∧
+      ∀ s, s ∈ T.closed → HasDerivAt e (W' m s) s ∧ HasDerivAt (A m) (R m s) s ∧
         Nonempty (SpatialEnergy.Witness ι Ω μ (S.filter m) (A m s) (R m s)
           (e s) (W' m s) b c d m (δ m))) →
-    (∀ r t, |t| < T → U t ∈ (frames r).region) →
+    (∀ r t, t ∈ T.core → U t ∈ (frames r).region) →
     Geometry (path (frames base) U V) (fun r => path (frames r) U V) T →
     Reduction Y (path (frames base) U V) T → Initial (path (frames base) U V) g →
     Limit S D Z U V T (frames base) g := by
@@ -73,8 +73,8 @@ theorem ofTrajectories {ι Ω Y α : Type} [Fintype ι] [MeasurableSpace Ω]
     ⟨cv, fun t ht => ⟨region r t ht,(reg t ht).1,(stat.1 t ht).1⟩⟩
   have eq (r : α) := LocalVariation.equations (frames r) unit stat (ad r)
   have uniform (ε : ℝ) (hε : 0 < ε) :
-      ∀ᶠ m : ℕ in atTop, ∀ t, |t| ≤ T → ‖S.embed m (Z m t) - U t‖ < ε := by
-    let k := Real.sqrt (2 * Real.exp ((SpatialEnergy.exponent ι b c d + 1)*T))
+      ∀ᶠ m : ℕ in atTop, ∀ t, t ∈ T.closed → ‖S.embed m (Z m t) - U t‖ < ε := by
+    let k := Real.sqrt (2 * Real.exp ((SpatialEnergy.exponent ι b c d + 1)*T.radius))
     have lim : Tendsto (fun m => δ m * k) atTop (𝓝 0) := by simpa using small.mul_const k
     filter_upwards [eventually_gt_atTop 0, flow, lim.eventually (gt_mem_nhds hε)] with m hm data close
     intro t ht
@@ -111,24 +111,24 @@ theorem conditional {ι Ω Y α : Type} [Fintype ι] [MeasurableSpace Ω]
     (frames : α → LocalVariation.Input L B) (base : α) (unit : 2*B*g^2 = 1) :
     ∃ D : ∀ m, Device (S.C m) (S.K m) (restricted S m),
     (∀ m, SpinDecode.Observables (D m)) ∧
-    ∀ (seed : ∀ m, X m) (U V : ℝ → E) (T ρ b c d : ℝ) (δ : ℕ → ℝ),
-    0 < T → 0 < ρ → ContinuousOn U (Set.Icc (-T) T) → ContinuousOn V (TimeTest.interiorTime T) →
+    ∀ (seed : ∀ m, X m) (U V : ℝ → E) (T : Slab) (ρ b c d : ℝ) (δ : ℕ → ℝ),
+    T.lo < T.hi → 0 < ρ → ContinuousOn U T.closed → ContinuousOn V (TimeTest.interiorTime T) →
     0 ≤ b → 0 ≤ c → 0 ≤ d → Tendsto δ atTop (𝓝 0) →
-    (∀ t, |t| < T → HasDerivAt U (V t) t ∧ ContDiffAt ℝ 1 (energy L) (U t) ∧
+    (∀ t, t ∈ T.core → HasDerivAt U (V t) t ∧ ContDiffAt ℝ 1 (energy L) (U t) ∧
       Regular L (U t)) →
     (∀ᶠ m : ℕ in atTop, Continuation.Local S μ ι m (seed m) U T ρ b c d (δ m)) →
-    (∀ r t, |t| < T → U t ∈ (frames r).region) →
+    (∀ r t, t ∈ T.core → U t ∈ (frames r).region) →
     Geometry (path (frames base) U V) (fun r => path (frames r) U V) T →
     Reduction Y (path (frames base) U V) T → Initial (path (frames base) U V) g →
     ∃ Z : ∀ m, ℝ → X m, (∀ m, Z m 0 = seed m) ∧
       (∀ᶠ m : ℕ in atTop, Trajectory (S.C m) (S.K m) (restricted S m) (Z m) T) ∧
       Limit S D Z U V T (frames base) g ∧
-      ∀ t, |t| ≤ T → (∀ᶠ y in 𝓝 (U t), Regular L y) →
+      ∀ t, t ∈ T.closed → (∀ᶠ y in 𝓝 (U t), Regular L y) →
         ScalarExperiment.Recovery S D Z t (U t) := by
   obtain ⟨D,obs,limit⟩ := ofTrajectories (ι := ι) (Y := Y) μ S frames base unit
   refine ⟨D,obs,?_⟩
   intro seed U V T ρ b c d δ pos rad cont cv hb hc hd small reg data region geom wave initial
-  obtain ⟨Z,A,R,w,init,traj,est⟩ := Continuation.family S μ pos rad cont hb hc hd small data
+  obtain ⟨Z,A,R,w,init,traj,est⟩ := Continuation.family S μ rad cont hb hc hd small data
   have result := limit Z U V T A R w δ b c d pos cv hb hc hd small reg traj est
     region geom wave initial
   refine ⟨Z,init,traj.mono (fun _ h => h.1),result,fun t ht openReg => ?_⟩

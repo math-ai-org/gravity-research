@@ -64,16 +64,16 @@ def input (ho : ∀ a, IsSelfAdjoint (o a)) (n J : ℕ) (f : Test ι)
     (q : Row σ) (t : ℝ) : sector σ (n*J) :=
   ⟨state o n J f q t,evolved ho n J f q t⟩
 
-def cost (F : Symbol ι α) (n : ℕ) (f : Test ι) (c : ι → ι → ι → ℝ) (L T : ℝ) :=
-  Real.pi * ∑ i, ∑ j, (readCost (F.test i j) * (2*L)) * Real.exp (driftCost f (scaled n c) L*T)
+def cost (F : Symbol ι α) (n : ℕ) (f : Test ι) (c : ι → ι → ι → ℝ) (L : ℝ) (T : Slab) :=
+  Real.pi * ∑ i, ∑ j, (readCost (F.test i j) * (2*L)) * Real.exp (driftCost f (scaled n c) L*T.radius)
 
 theorem estimate {c : ι → ι → ι → ℝ} (ho : ∀ a, IsSelfAdjoint (o a)) (law : LieLaw o 1 c)
     (hn : 0 < n) (hj : 0 < J) {f : Test ι} (hf : ∀ y, conj (f y) = f y)
-    (F : Symbol ι α) {q : ℝ → Row σ} {T L : ℝ} (unit : ∀ s, |s| ≤ T → ‖q s‖ = 1)
-    (ode : ∀ s, |s| ≤ T → ∀ a, HasDerivAt (fun u => coordinates o (q u) a)
+    (F : Symbol ι α) {q : ℝ → Row σ} {T : Slab} {L : ℝ} (unit : ∀ s, s ∈ T.closed → ‖q s‖ = 1)
+    (ode : ∀ s, s ∈ T.closed → ∀ a, HasDerivAt (fun u => coordinates o (q u) a)
       (field f (scaled n c) (coordinates o (q s)) a) s)
     (hl : 0 ≤ L) (op : ∀ a, ‖o a‖ ≤ L)
-    (t : ℝ) (ht : |t| ≤ T) (u w : Row α) (hu : ‖u‖ = 1)
+    (t : ℝ) (ht : t ∈ T.closed) (u w : Row α) (hu : ‖u‖ = 1)
     (hw : ‖w‖ = 1) (orth : ⟪u,w⟫ = 0)
     (rep : ∀ i j, F.test i j (point (coordinates o (q t))) = plane u w i j) :
     let v := input ho n J f (q 0) t
@@ -120,8 +120,8 @@ theorem construct (D : Device C K H) (hΨ : ContDiff ℝ ∞ C.Ψ) (hk : IsCompa
     intro x hx
     filter_upwards [hs i j x hx] with z hz
     exact imCLM.contDiff.contDiffAt.comp z hz
-  choose A ha ea using fun i j => SpinSymbol.symbol C D.span hΨ hk regular (r i j)
-  choose B hb eb using fun i j => SpinSymbol.symbol C D.span hΨ hk regular (m i j)
+  choose A ha _ ea using fun i j => SpinSymbol.symbol C D.span hΨ hk regular (r i j)
+  choose B hb _ eb using fun i j => SpinSymbol.symbol C D.span hΨ hk regular (m i j)
   refine ⟨antisymmetric A B ha hb,fun x hx i j => ?_⟩
   have a (k l : α) := value C (ha k l) (ea k l x hx)
   have b (k l : α) := value C (hb k l) (eb k l x hx)
@@ -143,12 +143,12 @@ theorem apparatus (D : Device C K H) (hn : 0 < n) (hΨ : ContDiff ℝ ∞ C.Ψ)
     (hd : 2 ≤ Fintype.card σ) (even : 2 ∣ Fintype.card σ)
     (labels : Fintype.card α = 2^b) (u : Row α) (hu : ‖u‖ = 1)
     (ψ : V → Row α) (obs : ∀ x ∈ K, ∀ᶠ z in 𝓝 x, ContDiffAt ℝ ∞ ψ z) :
-    ∃ F : Symbol (Fin D.m) α, ∃ A : ℝ → ℝ, ∀ J : ℕ, 0 < J → 3*b ≤ n*J →
+    ∃ F : Symbol (Fin D.m) α, ∃ A : Slab → ℝ, ∀ J : ℕ, 0 < J → 3*b ≤ n*J →
       ∃ r : ℕ, ∃ R : Many σ (n*J) ≃ₗᵢ[ℂ] Register α (Rest r),
       ∃ U : Many σ (n*J) ≃ₗᵢ[ℂ] Many σ (n*J),
         (∀ x y : sector σ (n*J), traceEntry (R (U x)) (R (U y)) =
           traceEntry (read D.ho (n*J) F u hu x) (read D.ho (n*J) F u hu y)) ∧
-        ∀ T Z, Trajectory C K H Z T → ∀ t, |t| ≤ T →
+        ∀ T Z, Trajectory C K H Z T → ∀ t, t ∈ T.closed →
           ‖ψ (Z t)‖ = 1 → ⟪u,ψ (Z t)⟫ = 0 →
           let v := input D.ho n J D.f (row C (Z 0)) t
           ‖read D.ho (n*J) F u hu v - product (ψ (Z t)) v‖ ≤
@@ -163,8 +163,8 @@ theorem apparatus (D : Device C K H) (hn : 0 < n) (hΨ : ContDiff ℝ ∞ C.Ψ)
   obtain ⟨r,R,U,h⟩ := reduced hd even labels large (read D.ho (n*J) F u hu)
   refine ⟨r,R,U,h,fun T Z path t ht hw orth => ?_⟩
   let q := fun s => row C (Z s)
-  have unit (s : ℝ) (hs : |s| ≤ T) : ‖q s‖ = 1 := chartUnit C (regular _ (path s hs).1)
-  have ode (s : ℝ) (hs : |s| ≤ T) (a : Fin D.m) :
+  have unit (s : ℝ) (hs : s ∈ T.closed) : ‖q s‖ = 1 := chartUnit C (regular _ (path s hs).1)
+  have ode (s : ℝ) (hs : s ∈ T.closed) (a : Fin D.m) :
       HasDerivAt (fun r => coordinates D.o (q r) a)
         (field D.f (scaled n c) (coordinates D.o (q s)) a) s := by
     obtain ⟨mem,v,dz,ham⟩ := path s hs

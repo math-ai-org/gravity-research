@@ -15,12 +15,18 @@ variable {ι σ : Type} [Fintype σ] [Fintype ι]
 theorem realEntry {o : ι → Op (Row σ)}
     (span : ∀ A : Op (Row σ), IsSelfAdjoint A → A ∈ Submodule.span ℝ (range o))
     (A : Op (Row σ)) :
-    ∃ l : Space ι → ℝ, ContDiff ℝ ∞ l ∧ ∀ w, l (point (coordinates o w)) = ⟪w,A w⟫.re := by
+    ∃ l : Space ι →L[ℝ] ℝ, ∀ w, l (point (coordinates o w)) = ⟪w,A w⟫.re := by
   have herm : IsSelfAdjoint (A + star A) := by
     unfold IsSelfAdjoint
     rw [star_add, star_star, add_comm]
   obtain ⟨r, hr⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).mp (span _ herm)
-  refine ⟨fun y => (∑ i, r i * y i) / 2, by fun_prop, fun w => ?_⟩
+  let l : Space ι →ₗ[ℝ] ℝ := {
+    toFun := fun y => (∑ i, r i * y i) / 2
+    map_add' := fun u v => by simp [mul_add,Finset.sum_add_distrib,add_div]
+    map_smul' := fun a u => by
+      simp only [PiLp.smul_apply,smul_eq_mul,RingHom.id_apply,← mul_div_assoc,
+        Finset.mul_sum,mul_left_comm] }
+  refine ⟨l.toContinuousLinearMap, fun w => ?_⟩
   change (∑ i, r i * expect (o i) w) / 2 = _
   rw [← linearExpect, hr, expect]
   change ⟪w,A w + star A w⟫.re / 2 = _
@@ -31,13 +37,12 @@ theorem realEntry {o : ι → Op (Row σ)}
 theorem entry {o : ι → Op (Row σ)}
     (span : ∀ A : Op (Row σ), IsSelfAdjoint A → A ∈ Submodule.span ℝ (range o))
     (A : Op (Row σ)) :
-    ∃ l : Space ι → ℂ, ContDiff ℝ ∞ l ∧ ∀ w, l (point (coordinates o w)) = ⟪w,A w⟫ := by
-  obtain ⟨r, hr, er⟩ := realEntry span A
-  obtain ⟨s, hs, es⟩ := realEntry span ((-I) • A)
-  refine ⟨fun y => ↑(r y) + ↑(s y) * I,
-    (ofRealCLM.contDiff.comp hr).add ((ofRealCLM.contDiff.comp hs).mul contDiff_const),
-    fun w => ?_⟩
-  dsimp only
+    ∃ l : Space ι →L[ℝ] ℂ, ∀ w, l (point (coordinates o w)) = ⟪w,A w⟫ := by
+  obtain ⟨r, er⟩ := realEntry span A
+  obtain ⟨s, es⟩ := realEntry span ((-I) • A)
+  refine ⟨ofRealCLM.comp r + I • ofRealCLM.comp s,fun w => ?_⟩
+  change ↑(r _) + I * ↑(s _) = _
+  rw [mul_comm I]
   rw [er, es]
   change ↑⟪w,A w⟫.re + ↑⟪w,(-I) • A w⟫.re * I = _
   rw [inner_smul_right, neg_mul, neg_re, I_mul_re, neg_neg, re_add_im]
@@ -45,11 +50,17 @@ theorem entry {o : ι → Op (Row σ)}
 theorem column {o : ι → Op (Row σ)}
     (span : ∀ A : Op (Row σ), IsSelfAdjoint A → A ∈ Submodule.span ℝ (range o))
     (e : Row σ) :
-    ∃ L : Space ι → Row σ, ContDiff ℝ ∞ L ∧
+    ∃ L : Space ι →L[ℝ] Row σ,
       ∀ w, L (point (coordinates o w)) = ⟪w,e⟫ • w := by
   let b := EuclideanSpace.basisFun σ ℂ
-  choose l hl eq using fun i => entry span ((innerSL ℂ (b i)).smulRight e)
-  refine ⟨fun y => WithLp.toLp 2 fun i => l i y, (contDiff_piLp 2).mpr hl, fun w => ?_⟩
+  choose l eq using fun i => entry span ((innerSL ℂ (b i)).smulRight e)
+  have h : ContDiff ℝ ∞ (fun y => WithLp.toLp 2 fun i => l i y) :=
+    (contDiff_piLp 2).mpr fun i => (l i).contDiff
+  let L : Space ι →ₗ[ℝ] Row σ := {
+    toFun := fun y => WithLp.toLp 2 fun i => l i y
+    map_add' := fun x y => PiLp.ext fun i => map_add (l i) x y
+    map_smul' := fun a x => PiLp.ext fun i => map_smul (l i) a x }
+  refine ⟨⟨L,h.continuous⟩,fun w => ?_⟩
   refine PiLp.ext fun i => ?_
   change l i _ = ⟪w,e⟫ * w i
   rw [eq]
@@ -94,7 +105,7 @@ theorem cutoff {K U : Set (Space ι)} (hk : IsCompact K) (hu : IsOpen U) (sub : 
 
 theorem extension {K U : Set (Space ι)} (hk : IsCompact K) (hu : IsOpen U) (sub : K ⊆ U)
     {g : Space ι → ℝ} (smooth : ∀ x ∈ U, ContDiffAt ℝ ∞ g x) :
-    ∃ f : Test ι, (∀ y, conj (f y) = f y) ∧
+    ∃ f : Test ι, (∀ y, conj (f y) = f y) ∧ HasCompactSupport f ∧
       ∀ x ∈ K, ∀ᶠ y in 𝓝 x, (f y).re = g y := by
   obtain ⟨b, hb, hc, one, zero⟩ := cutoff hk hu sub
   have h : ContDiff ℝ ∞ (b*g) := by
@@ -108,7 +119,7 @@ theorem extension {K U : Set (Space ι)} (hk : IsCompact K) (hu : IsOpen U) (sub
   have compact : HasCompactSupport (fun y => Complex.ofReal ((b*g) y)) :=
     (hc.mul_right (f' := g)).comp_left (g := Complex.ofReal) (by simp)
   refine ⟨compact.toSchwartzMap (ofRealCLM.contDiff.comp h),
-    fun y => Complex.conj_ofReal _, fun x hx => ?_⟩
+    fun y => Complex.conj_ofReal _, compact, fun x hx => ?_⟩
   filter_upwards [one x hx] with y hy
   change (↑(b y * g y) : ℂ).re = _
   simp [hy]
@@ -145,13 +156,22 @@ theorem rowContinuous : Continuous (row C) := by
   unfold row
   fun_prop
 
+/-- One smooth extension in the full expectation space. The same linear
+column map works at every point of the compact chart. -/
+def Extension (o : ι → Op (Row σ)) (K : Set V) (H : V → ℝ) (f : Test ι) :=
+  HasCompactSupport f ∧ ∃ L : Space ι →L[ℝ] Row σ,
+    (∀ w, L (data o w) = ⟪w,C.e⟫ • w) ∧
+    ∀ x ∈ K, ∀ᶠ y in 𝓝 (data o (row C x)),
+      0 < probability C.e L y ∧ (f y).re = H (decode C (recover C.e L y))
+
 theorem symbol {o : ι → Op (Row σ)}
     (span : ∀ A : Op (Row σ), IsSelfAdjoint A → A ∈ Submodule.span ℝ (range o))
     (hΨ : ContDiff ℝ ∞ C.Ψ) {K : Set V} (hk : IsCompact K)
     (regular : ∀ x ∈ K, ‖encode C x‖ < 1)
     {H : V → ℝ} (smooth : ∀ x ∈ K, ∀ᶠ z in 𝓝 x, ContDiffAt ℝ ∞ H z) :
-    ∃ f : Test ι, (∀ y, conj (f y) = f y) ∧ ∀ x ∈ K, Represents C o f H x := by
-  obtain ⟨L, hL, col⟩ := column span C.e
+    ∃ f : Test ι, (∀ y, conj (f y) = f y) ∧ Extension C o K H f ∧ ∀ x ∈ K, Represents C o f H x := by
+  obtain ⟨L, col⟩ := column span C.e
+  have hL : ContDiff ℝ ∞ L := L.contDiff
   let P := probability C.e L
   let D := fun y => decode C (recover C.e L y)
   let A := fun x => data o (row C x)
@@ -179,9 +199,12 @@ theorem symbol {o : ι → Op (Row σ)}
       (lt_mem_nhds px)] with y hy p
     exact hy.comp _ (cd y p)
   have compact := hk.image ((dataContinuous o).comp (rowContinuous C))
-  obtain ⟨f, hf, matchH⟩ := extension (g := H ∘ D) compact isOpen_interior sub
+  obtain ⟨f, hf, hc, matchH⟩ := extension (g := H ∘ D) compact isOpen_interior sub
     (fun _ hy => interior_subset hy)
-  refine ⟨f, hf, fun x hx => ?_⟩
+  refine ⟨f, hf, ⟨hc,L,col,fun x hx => ?_⟩, fun x hx => ?_⟩
+  · have px : 0 < P (A x) := (onSlice col (pos x hx) (by rw [reference,ofReal_im])).1
+    exact (cp.continuous.continuousAt.eventually (lt_mem_nhds px)).and
+      (matchH _ (mem_image_of_mem A hx))
   have pr : Continuous (fun w => ⟪C.e,w⟫.re) :=
     reCLM.continuous.comp (innerSL ℂ C.e).continuous
   have e := matchH _ (mem_image_of_mem A hx)

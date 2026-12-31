@@ -9,7 +9,7 @@ namespace Gravity.TimeTest
 open Set MeasureTheory Filter LegendreFlow Realization
 open scoped Topology Interval
 
-def interiorTime (T : ℝ) := {t : ℝ | |t| < T}
+def interiorTime (T : Slab) := {t : ℝ | t ∈ T.core}
 def window (a b t : ℝ) := (t-a)^2 * (b-t)^2
 
 theorem ends (a b : ℝ) :
@@ -21,14 +21,14 @@ theorem ends (a b : ℝ) :
   · simpa using! d a
   · simpa using! d b
 
-variable {T t : ℝ} {f : ℝ → ℝ}
+variable {T : Slab} {t : ℝ} {f : ℝ → ℝ}
 
 theorem nonpositive (h : ContinuousOn f (interiorTime T))
     (weak : ∀ a b, uIcc a b ⊆ interiorTime T →
       (∫ s in a..b, window a b s * f s) = 0)
-    (ht : |t| < T) : f t ≤ 0 := by
+    (ht : t ∈ T.core) : f t ≤ 0 := by
   by_contra! pos
-  have mem : interiorTime T ∈ 𝓝 t := (isOpen_lt continuous_abs continuous_const).mem_nhds ht
+  have mem : interiorTime T ∈ 𝓝 t := isOpen_Ioo.mem_nhds ht
   have good : {s | 0 < f s} ∈ 𝓝 t :=
     (h.continuousAt mem).eventually (lt_mem_nhds pos)
   obtain ⟨a,b,⟨ha,hb⟩,sub⟩ := mem_nhds_iff_exists_Ioo_subset.mp (inter_mem mem good)
@@ -50,7 +50,7 @@ theorem nonpositive (h : ContinuousOn f (interiorTime T))
 theorem localize (h : ContinuousOn f (interiorTime T))
     (weak : ∀ a b, uIcc a b ⊆ interiorTime T →
       (∫ s in a..b, window a b s * f s) = 0)
-    (ht : |t| < T) : f t = 0 := by
+    (ht : t ∈ T.core) : f t = 0 := by
   refine le_antisymm (nonpositive h weak ht) (neg_nonpos.mp ?_)
   refine nonpositive (f := fun s => -f s) h.neg (fun a b h => ?_) ht
   simp_rw [mul_neg]

@@ -113,11 +113,11 @@ theorem realization {K : Set (Row κ)} (hk : IsCompact K)
         (∀ J : ℕ, IsSelfAdjoint ((J : ℝ) • quantize (average o (n*J)) f)) ∧
         ∀ G : Row κ → ℝ, SmoothNear K G → ∃ g : Test (Fin m),
           (∀ J : ℕ, IsSelfAdjoint (quantize (average o (n*J)) g)) ∧
-          ∀ T : ℝ, ∀ ε : ℝ, 0 < ε → ∀ᶠ J : ℕ in atTop,
-            ∀ Z, Trajectory (chart hn) K H Z T → ∀ t, |t| ≤ T →
+          ∀ T : Slab, ∀ ε : ℝ, 0 < ε → ∀ᶠ J : ℕ in atTop,
+            ∀ Z, Trajectory (chart hn) K H Z T → ∀ t, t ∈ T.closed →
               experiment (chart hn) o J f g Z G t < ε := by
   filter_upwards [eventually_gt_atTop 0, regular hk] with n hn reg
-  obtain ⟨m, o, ho, span⟩ := basis (Option κ)
+  obtain ⟨m, o, ho, _, span⟩ := basis (Option κ)
   exact ⟨hn, m, o, fixed (chart hn) ho span hn contDiff_id hk (reg hn) smooth⟩
 
 end Gravity.SpinStandard

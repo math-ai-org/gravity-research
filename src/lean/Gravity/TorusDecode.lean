@@ -7,6 +7,7 @@ The copy count uses only their symbols and the finite spin generator. -/
 noncomputable section
 @[expose] public section
 namespace Gravity.TorusDecode
+variable {profile : TorusScheme.Profile} [TorusScheme.Coding profile]
 open TorusModes TorusEmbedding TorusScheme SpinRealization SpinContinuum SpinJoint Filter
 open scoped RealInnerProductSpace Topology
 
@@ -60,8 +61,8 @@ def stateError (J : ℕ) (Z : ℝ → Modes m) (t : ℝ) (r : ℕ) :=
   square m r (fun i => discrepancy D J Z (test m i) (test m i (Z t)) t)
 
 theorem compare (regular : ∀ x ∈ K, ‖SpinChart.encode (chart m) x‖ < 1)
-    {T : ℝ} {Z : ℝ → Modes m} (path : Trajectory (chart m) K H₀ Z T)
-    (J : ℕ) {t : ℝ} (ht : |t| ≤ T) (s : ℕ) :
+    {T : Slab} {Z : ℝ → Modes m} (path : Trajectory (chart m) K H₀ Z T)
+    (J : ℕ) {t : ℝ} (ht : t ∈ T.closed) (s : ℕ) :
     ‖embed s m (decode D J (Z 0) t) - embed s m (Z t)‖ ≤ stateError D J Z t (s+1) := by
   rw [← map_sub]
   refine (sobolevNorm _ _ _).trans (Real.sqrt_le_sqrt ?_)
@@ -73,25 +74,25 @@ theorem compare (regular : ∀ x ∈ K, ‖SpinChart.encode (chart m) x‖ < 1)
 theorem joint {s : ℕ} {v : Phase → H} {l : H × H → ℝ}
     (D : ∀ m, Device (chart m) (domain (model s v l) s m)
       (Realization.restricted (scheme s v l) m))
-    {Z : ∀ m, ℝ → Modes m} {U : ℝ → Phase} {T : ℝ}
+    {Z : ∀ m, ℝ → Modes m} {U : ℝ → Phase} {T : Slab}
     (traj : ∀ᶠ m in atTop, Trajectory (chart m) (domain (model s v l) s m)
       (Realization.restricted (scheme s v l) m) (Z m) T)
-    (close : ∀ ε : ℝ, 0 < ε → ∀ᶠ m in atTop, ∀ t, |t| ≤ T → ‖embed s m (Z m t) - U t‖ < ε)
+    (close : ∀ ε : ℝ, 0 < ε → ∀ᶠ m in atTop, ∀ t, t ∈ T.closed → ‖embed s m (Z m t) - U t‖ < ε)
     (ε : ℝ) (hε : 0 < ε) :
-    ∀ᶠ m in atTop, ∀ J : ℕ, count (D m) ≤ (J:ℝ) → ∀ t, |t| ≤ T →
+    ∀ᶠ m in atTop, ∀ J : ℕ, count (D m) ≤ (J:ℝ) → ∀ t, t ∈ T.closed →
       (∀ r ≤ rows m + 1, stateError (D m) J (Z m) t r ≤ (rows m:ℝ)⁻¹) ∧
       ‖embed s m (decode (D m) J (Z m 0) t) - U t‖ < ε := by
   have grows : Tendsto rows atTop atTop :=
     tendsto_atTop_mono (f := id) (fun m => by change m ≤ 8*m + 2; omega) tendsto_id
   have big : Tendsto (fun m => (rows m:ℝ)) atTop atTop := tendsto_natCast_atTop_atTop.comp grows
   filter_upwards [traj,close _ (half_pos hε),grows.eventually (eventually_ge_atTop s),
-      big.eventually (eventually_ge_atTop T),
+      big.eventually (eventually_ge_atTop T.radius),
       big.inv_tendsto_atTop.eventually (gt_mem_nhds (half_pos hε))] with m tr near hs tm sm
   intro J large t ht
   have h (r : ℕ) (hr : r ≤ rows m + 1) :
       stateError (D m) J (Z m) t r ≤ (rows m:ℝ)⁻¹ :=
     modes (D m) (test m) (rowPos m) (angular m) (regular _ _ m) (smooth _ _ m)
-      large tr ht (ht.trans tm) hr
+      large tr ht ((Slab.bound ht).trans tm) hr
   refine ⟨h,(norm_sub_le_norm_sub_add_norm_sub _ (embed s m (Z m t)) _).trans_lt ?_⟩
   have e := (compare (D m) (regular _ _ m) tr J ht s).trans (h _ (Nat.succ_le_succ hs))
   exact (add_lt_add (e.trans_lt sm) (near t ht)).trans_eq (add_halves ε)

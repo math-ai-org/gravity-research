@@ -9,6 +9,7 @@ do not quantify over solutions of the finite equations. -/
 noncomputable section
 @[expose] public section
 namespace Gravity.TorusStability
+variable {profile : TorusScheme.Profile} [TorusScheme.Coding profile]
 open TorusModes TorusEmbedding TorusScheme TorusLegendre TorusGraph TorusTail
 open Realization SpinRealization SpatialEnergy Filter
 open scoped Topology RealInnerProductSpace
@@ -124,30 +125,30 @@ theorem initial {m r : ℕ} {b K : ℝ} {y : Phase} {A : Op G}
   rw [mul_left_comm (TorusTail.tail r m)]
   exact mul_le_mul_of_nonneg_left (projection hm r y) (Real.sqrt_nonneg _)
 
-def Tests (U V : ℝ → Phase) (T ρ b c K : ℝ) (r : ℕ) :=
-  ∀ᶠ m in atTop, ∀ t, |t| ≤ T →
+def Tests (U V : ℝ → Phase) (T : Slab) (ρ b c K : ℝ) (r : ℕ) :=
+  ∀ᶠ m in atTop, ∀ t, t ∈ T.closed →
     ‖rhs s C m (U t) - V t‖ ≤ TorusTail.tail r m * K ∧
     ∀ z : Modes m, ‖embed s m z - U t‖ ≤ ρ → Point s C M m (embed s m z) (U t) b c
 
 
 theorem stability {Ω : Type} [MeasurableSpace Ω] (μ : MeasureTheory.Measure Ω)
-    {U V : ℝ → Phase} {T ρ b c K : ℝ} {r : ℕ} {y : Phase} (hb : 0 ≤ b) (hk : 0 ≤ K)
-    (du : ∀ t, |t| ≤ T → HasDerivAt U (V t) t) (init : U 0 = smoother r y)
+    {U V : ℝ → Phase} {T : Slab} {ρ b c K : ℝ} {r : ℕ} {y : Phase} (hb : 0 ≤ b) (hk : 0 ≤ K)
+    (du : ∀ t, t ∈ T.closed → HasDerivAt U (V t) t) (init : U 0 = smoother r y)
     (h : Tests s C M U V T ρ b c K r) :
     Stability μ s (velocity C) (action s C) (Fin 3) U T ρ b (cost c) (2*TorusGradient.unit)
       (error r b K y) := by
   filter_upwards [eventually_gt_atTop 0,h] with m hm checks
-  intro a ha aT q start traj near
+  intro a aT q start traj near
   let x := fun t => embed s m (q t)
   let S := fun t => operatorAt M m (x t)
   let R := fun t => change s C M m (x t)
-  have point (t : ℝ) (ht : |t| ≤ a) : Point s C M m (x t) (U t) b c :=
-    (checks t (ht.trans aT)).2 (q t) (near t ht)
+  have point (t : ℝ) (ht : t ∈ a.closed) : Point s C M m (x t) (U t) b c :=
+    (checks t (aT ht)).2 (q t) (near t ht)
   have hu := TorusGradient.unitPos
   have hp : 0 ≤ TorusTail.tail r m := by unfold TorusTail.tail; positivity
   refine ⟨fun t => pull (S t),fun t => pull (R t),fun t => rhs s C m (x t) - V t,
     show 0 ≤ error r b K y m by unfold error size; positivity,?_,?_⟩
-  · have b₀ : ‖S 0‖ ≤ b := (point 0 (by simpa using ha)).bounded
+  · have b₀ : ‖S 0‖ ≤ b := (point 0 a.zero).bounded
     change energy (pull (S 0)) (embed s m (q 0) - U 0) ≤ _
     rw [start,partialSum,init]
     exact initial hm hb hk b₀
@@ -157,15 +158,15 @@ theorem stability {Ω : Type} [MeasurableSpace Ω] (μ : MeasureTheory.Measure �
     have p := point t ht
     have ds : HasDerivAt S (R t) t := p.diff.hasFDerivAt.comp_hasDerivAt t dx
     have e : ‖rhs s C m (U t) - V t‖ ≤ error r b K y m :=
-      (checks t (ht.trans aT)).1.trans
+      (checks t (aT ht)).1.trans
         (mul_le_mul_of_nonneg_left (le_add_of_nonneg_right (by positivity)) hp)
     obtain ⟨data⟩ := decompose s C M hm p e
-    exact ⟨dx.sub (du t (ht.trans aT)),pullDerivative ds,
+    exact ⟨dx.sub (du t (aT ht)),pullDerivative ds,
       ⟨.ambient lift (smooth m) (S t) (R t) iso (commute m)
         (pullPair (S t)) (pullPair (R t)) data⟩⟩
 
-def scaleFactor (b c T : ℝ) :=
-  Real.sqrt (2 * Real.exp ((exponent (Fin 3) b (cost c) (2*TorusGradient.unit)+1)*T))
+def scaleFactor (b c : ℝ) (T : Slab) :=
+  Real.sqrt (2 * Real.exp ((exponent (Fin 3) b (cost c) (2*TorusGradient.unit)+1)*T.radius))
 
 open TorusLimit GaugeVariation
 open LocalVariation (path)
@@ -173,22 +174,22 @@ open LocalVariation (path)
 theorem realization {Y α : Type} [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] {B g : ℝ}
     (frames : α → LocalVariation.Input (system s C) B) (base : α) (unit : 2*B*g^2 = 1) :
     ∃ D : ∀ m, Apparatus s C m, (∀ m, SpinDecode.Observables (D m)) ∧
-    ∀ (U V : ℝ → Phase) (T ρ b c K : ℝ) (r : ℕ) (y : Phase) (M : Matrices),
-    0 < T → 0 < ρ → ContinuousOn U (Set.Icc (-T) T) → ContinuousOn V (TimeTest.interiorTime T) →
+    ∀ (U V : ℝ → Phase) (T : Slab) (ρ b c K : ℝ) (r : ℕ) (y : Phase) (M : Matrices),
+    T.lo < T.hi → 0 < ρ → ContinuousOn U T.closed → ContinuousOn V (TimeTest.interiorTime T) →
     0 ≤ b → 0 ≤ c → 0 ≤ K → 0 < r → U 0 = smoother r y →
-    (∀ t, |t| ≤ T → HasDerivAt U (V t) t) →
-    (∀ t, |t| ≤ T → (U t).fst ∈ chartRegion s C) →
+    (∀ t, t ∈ T.closed → HasDerivAt U (V t) t) →
+    (∀ t, t ∈ T.closed → (U t).fst ∈ chartRegion s C) →
     Tests s C M U V T ρ b c K r →
-    (∀ a t, |t| < T → U t ∈ (frames a).region) →
+    (∀ a t, t ∈ T.core → U t ∈ (frames a).region) →
     Geometry (path (frames base) U V) (fun a => path (frames a) U V) T →
     Reduction Y (path (frames base) U V) T → Initial (path (frames base) U V) g →
     ∃ Z : ∀ m, ℝ → Modes m, (∀ m, Z m 0 = project s m (U 0)) ∧
       (∀ᶠ m in atTop, Trajectory (chart m) (domain (system s C) s m)
-        (restricted (resolution s C) m) (Z m) T ∧ ∀ t, |t| ≤ T →
+        (restricted (resolution s C) m) (Z m) T ∧ ∀ t, t ∈ T.closed →
           ‖embed s m (Z m t) - U t‖ ≤ error r b K y m * scaleFactor b c T) ∧
       EinsteinLimit.Limit (resolution s C) D Z U V T (frames base) g ∧
       Joint s C D Z U T ∧
-      ∀ t, |t| ≤ T → ScalarExperiment.Recovery (resolution s C) D Z t (U t) := by
+      ∀ t, t ∈ T.closed → ScalarExperiment.Recovery (resolution s C) D Z t (U t) := by
   -- The ambient proof uses no integral kernel.
   let μ := MeasureTheory.Measure.dirac (0:ℝ)
   obtain ⟨D,obs,main⟩ := TorusLimit.conditional s C (ι := Fin 3) (Y := Y) μ frames base unit
@@ -198,11 +199,11 @@ theorem realization {Y α : Type} [NormedAddCommGroup Y] [InnerProductSpace ℝ 
   have hc₀ : 0 ≤ cost c := mul_nonneg (TorusKernel.momentPos _) hc
   have hd : 0 ≤ 2*TorusGradient.unit := mul_nonneg (by norm_num) TorusGradient.unitPos.le
   obtain ⟨Z,start,flow,result,joint,read⟩ := main U V T ρ b (cost c) (2*TorusGradient.unit)
-    (error r b K y) pt pρ cont cv hb hc₀ hd (vanishes hr b K y) (fun t h => du t h.le) ok
+    (error r b K y) pt pρ cont cv hb hc₀ hd (vanishes hr b K y) (fun t h => du t (Set.Ioo_subset_Icc_self h)) ok
     est region geom wave data
   refine ⟨Z,start,?_,result,joint,read⟩
   filter_upwards [eventually_gt_atTop 0,flow,est,result.2.2.2.2.1 ρ pρ] with m hm traj h near
-  obtain ⟨A,R,w,hδ,e₀,e⟩ := h T pt.le le_rfl (Z m) (start m) traj
+  obtain ⟨A,R,w,hδ,e₀,e⟩ := h T Set.Subset.rfl (Z m) (start m) traj
     (fun t ht => (near t ht).le)
   exact ⟨traj,uniformWitness (by exact_mod_cast hm : (0:ℝ) < m) hb hc₀ hd hδ e₀
     (fun t ht => (e t ht).1) (fun t ht => (e t ht).2.1)

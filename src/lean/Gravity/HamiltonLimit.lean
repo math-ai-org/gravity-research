@@ -9,17 +9,17 @@ namespace Gravity.HamiltonLimit
 open Set Filter Metric SpinRealization SpinChart
 open scoped Topology
 
-theorem limitDerivative {T t b : ℝ} (ht : |t| < T)
+theorem limitDerivative {T : Slab} {t b : ℝ} (ht : t ∈ T.core)
     {F G : ℕ → ℝ → ℝ} {f : ℝ → ℝ}
-    (pointwise : ∀ s, |s| < T → Tendsto (fun m => F m s) atTop (𝓝 (f s)))
-    (ode : ∀ᶠ m in atTop, ∀ s, |s| < T → HasDerivAt (F m) (G m s) s)
+    (pointwise : ∀ s, s ∈ T.core → Tendsto (fun m => F m s) atTop (𝓝 (f s)))
+    (ode : ∀ᶠ m in atTop, ∀ s, s ∈ T.core → HasDerivAt (F m) (G m s) s)
     (joint : Tendsto (fun z : ℕ × ℝ => G z.1 z.2) (atTop ×ˢ 𝓝 t) (𝓝 b)) :
     HasDerivAt f b t := by
   rw [hasDerivAt_iff_tendsto_slope, Metric.tendsto_nhdsWithin_nhds]
   intro ε hε
   obtain ⟨p, hp, q, hq, close⟩ := eventually_prod_iff.mp
     (Metric.tendsto_nhds.mp joint (ε/2) (half_pos hε))
-  have nbh := hq.and (continuous_abs.continuousAt.eventually (gt_mem_nhds ht))
+  have nbh := hq.and (isOpen_Ioo.eventually_mem ht)
   obtain ⟨r, hr, mem⟩ := Metric.eventually_nhds_iff.mp nbh
   refine ⟨r, hr, ?_⟩
   intro y hy dist
@@ -60,11 +60,11 @@ theorem pass {X σ : ℕ → Type} [∀ m, NormedAddCommGroup (X m)] [∀ m, Nor
     (B : E →L[ℝ] E →L[ℝ] ℝ) (H : E → ℝ)
     (embed filtered : ∀ m, X m →L[ℝ] E)
     (form : ∀ m v w, (C m).form v w = B (embed m v) (embed m w))
-    (Z : ∀ m, ℝ → X m) (U : ℝ → E) {T t : ℝ} (ht : |t| < T)
+    (Z : ∀ m, ℝ → X m) (U : ℝ → E) {T : Slab} {t : ℝ} (ht : t ∈ T.core)
     (finite : ∀ᶠ m in atTop,
       Trajectory (C m) (K m) (H ∘ filtered m) (Z m) T ∧
-        ∀ s, |s| < T → DifferentiableAt ℝ H (filtered m (Z m s)))
-    (limit : ∀ s, |s| < T → Tendsto (fun m => embed m (Z m s)) atTop (𝓝 (U s)))
+        ∀ s, s ∈ T.core → DifferentiableAt ℝ H (filtered m (Z m s)))
+    (limit : ∀ s, s ∈ T.core → Tendsto (fun m => embed m (Z m s)) atTop (𝓝 (U s)))
     (joint : Tendsto (fun p : ℕ × ℝ => filtered p.1 (Z p.1 p.2)) (atTop ×ˢ 𝓝 t) (𝓝 (U t)))
     (reg : ContDiffAt ℝ 1 H (U t)) (w : E) (Y : ∀ m, X m)
     (ey : Tendsto (fun m => embed m (Y m)) atTop (𝓝 w))
@@ -77,7 +77,7 @@ theorem pass {X σ : ℕ → Type} [∀ m, NormedAddCommGroup (X m)] [∀ m, Nor
     exact evaluation (B.continuous.continuousAt.tendsto.comp (limit s hs)) ey
   · filter_upwards [finite] with m h
     intro s hs
-    obtain ⟨_, v, dz, ham⟩ := h.1 s hs.le
+    obtain ⟨_, v, dz, ham⟩ := h.1 s (Ioo_subset_Icc_self hs)
     have dH := (h.2 s hs).hasFDerivAt.comp (Z m s) (filtered m).hasFDerivAt
     have e := ham (Y m)
     rw [form, dH.fderiv] at e
@@ -89,10 +89,10 @@ theorem pass {X σ : ℕ → Type} [∀ m, NormedAddCommGroup (X m)] [∀ m, Nor
 /-- Uniform convergence of the unfiltered states implies joint
 convergence of the filtered states for contractive strongly convergent
 filters. No derivative convergence is used. -/
-theorem jointLimit {P : ℕ → E →L[ℝ] E} {T t : ℝ} (ht : |t| < T)
+theorem jointLimit {P : ℕ → E →L[ℝ] E} {T : Slab} {t : ℝ} (ht : t ∈ T.core)
     (op : ∀ m, ‖P m‖ ≤ 1) (approx : ∀ v, Tendsto (fun m => P m v) atTop (𝓝 v))
     {A : ℕ → ℝ → E} {U : ℝ → E} (cont : ContinuousAt U t)
-    (uniform : ∀ ε : ℝ, 0 < ε → ∀ᶠ m : ℕ in atTop, ∀ s, |s| ≤ T → ‖A m s - U s‖ < ε) :
+    (uniform : ∀ ε : ℝ, 0 < ε → ∀ᶠ m : ℕ in atTop, ∀ s, s ∈ T.closed → ‖A m s - U s‖ < ε) :
     Tendsto (fun z : ℕ × ℝ => P z.1 (A z.1 z.2)) (atTop ×ˢ 𝓝 t) (𝓝 (U t)) := by
   apply Metric.tendsto_nhds.mpr
   intro ε hε
@@ -100,7 +100,7 @@ theorem jointLimit {P : ℕ → E →L[ℝ] E} {T t : ℝ} (ht : |t| < T)
   filter_upwards [tendsto_fst.eventually (uniform _ pos),
     tendsto_fst.eventually (Metric.tendsto_nhds.mp (approx (U t)) _ pos),
     tendsto_snd.eventually (Metric.tendsto_nhds.mp cont.tendsto _ pos),
-    tendsto_snd.eventually (continuous_abs.continuousAt.eventually (gt_mem_nhds ht))]
+    tendsto_snd.eventually (isOpen_Ioo.eventually_mem ht)]
     with z diff err near inside
   refine (dist_triangle _ (P z.1 (U t)) _).trans_lt ?_
   have h := dist_triangle (A z.1 z.2) (U z.2) (U t)
@@ -108,7 +108,7 @@ theorem jointLimit {P : ℕ → E →L[ℝ] E} {T t : ℝ} (ht : |t| < T)
   have bound := (P z.1).le_of_opNorm_le (op z.1) (A z.1 z.2 - U t)
   rw [one_mul] at bound
   rw [dist_eq_norm, dist_eq_norm (A z.1 z.2)] at h
-  linarith [diff z.2 (le_of_lt inside)]
+  linarith [diff z.2 (Ioo_subset_Icc_self inside)]
 
 theorem tests {P : ℕ → E →L[ℝ] E}
     (op : ∀ m, ‖P m‖ ≤ 1) (approx : ∀ v, Tendsto (fun m => P m v) atTop (𝓝 v))
@@ -132,10 +132,10 @@ theorem hamilton {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Co
     (B : E →L[ℝ] E →L[ℝ] ℝ) (H : E → ℝ)
     (embed : ∀ m, X m →L[ℝ] E) (P : ℕ → E →L[ℝ] E)
     (form : ∀ m v w, (C m).form v w = B (embed m v) (embed m w))
-    (Z : ∀ m, ℝ → X m) (U : ℝ → E) {T t : ℝ} (ht : |t| < T)
+    (Z : ∀ m, ℝ → X m) (U : ℝ → E) {T : Slab} {t : ℝ} (ht : t ∈ T.core)
     (finite : ∀ᶠ m in atTop,
       Trajectory (C m) (K m) (H ∘ (P m).comp (embed m)) (Z m) T ∧
-        ∀ s, |s| < T → DifferentiableAt ℝ H (P m (embed m (Z m s))))
+        ∀ s, s ∈ T.core → DifferentiableAt ℝ H (P m (embed m (Z m s))))
     (op : ∀ m, ‖P m‖ ≤ 1) (approx : ∀ v, Tendsto (fun m => P m v) atTop (𝓝 v))
     (dense : ∀ w, ∃ Y : ∀ m, X m, Tendsto (fun m => embed m (Y m)) atTop (𝓝 w))
     {A R : ℕ → ℝ → SpatialEnergy.Op E} {W : ℕ → ℝ → E} {δ : ℕ → ℝ}
@@ -143,14 +143,14 @@ theorem hamilton {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Co
     (flow : ∀ᶠ m : ℕ in atTop,
       let e := fun s => embed m (Z m s) - U s
       0 ≤ δ m ∧ SpatialEnergy.energy (A m 0) (e 0) ≤ (δ m)^2 ∧
-      ∀ s, |s| ≤ T → HasDerivAt e (W m s) s ∧ HasDerivAt (A m) (R m s) s ∧
+      ∀ s, s ∈ T.closed → HasDerivAt e (W m s) s ∧ HasDerivAt (A m) (R m s) s ∧
         Nonempty (SpatialEnergy.Witness ι Ω μ (P m) (A m s) (R m s) (e s) (W m s) b c d m (δ m)))
     (reg : ContDiffAt ℝ 1 H (U t)) {v : E} (du : HasDerivAt U v t) (w : E) :
     B v w = fderiv ℝ H (U t) w := by
-  let k := Real.sqrt (2 * Real.exp ((SpatialEnergy.exponent ι b c d + 1)*T))
+  let k := Real.sqrt (2 * Real.exp ((SpatialEnergy.exponent ι b c d + 1)*T.radius))
   have lim : Tendsto (fun m => δ m * k) atTop (𝓝 0) := by simpa using small.mul_const k
   have uniform (ε : ℝ) (hε : 0 < ε) :
-      ∀ᶠ m : ℕ in atTop, ∀ s, |s| ≤ T → ‖embed m (Z m s) - U s‖ < ε := by
+      ∀ᶠ m : ℕ in atTop, ∀ s, s ∈ T.closed → ‖embed m (Z m s) - U s‖ < ε := by
     filter_upwards [eventually_gt_atTop 0, flow, lim.eventually (gt_mem_nhds hε)] with m hm data e
     obtain ⟨hδ, init, eq⟩ := data
     intro s hs
@@ -159,11 +159,11 @@ theorem hamilton {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Co
       (fun r h => Classical.choice (eq r h).2.2) s hs).trans_lt e
   obtain ⟨Y, ey⟩ := dense w
   have joint := jointLimit (A := fun m s => embed m (Z m s)) ht op approx du.continuousAt uniform
-  have point (s : ℝ) (hs : |s| < T) : Tendsto (fun m => embed m (Z m s)) atTop (𝓝 (U s)) := by
+  have point (s : ℝ) (hs : s ∈ T.core) : Tendsto (fun m => embed m (Z m s)) atTop (𝓝 (U s)) := by
     apply Metric.tendsto_nhds.mpr
     intro ε hε
     filter_upwards [uniform ε hε] with m e
-    exact (dist_eq_norm _ _).trans_lt (e s hs.le)
+    exact (dist_eq_norm _ _).trans_lt (e s (Ioo_subset_Icc_self hs))
   have eq := pass C K B H embed (fun m => (P m).comp (embed m)) form Z U ht
     finite point joint reg w Y ey (tests op approx ey)
   exact ((B.flip w).hasFDerivAt.comp_hasDerivAt t du).unique eq

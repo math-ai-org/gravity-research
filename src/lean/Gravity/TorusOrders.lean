@@ -7,6 +7,7 @@ retained modes. The omitted modes are estimated on the reference. -/
 noncomputable section
 @[expose] public section
 namespace Gravity.TorusOrders
+variable {profile : TorusScheme.Profile} [TorusScheme.Coding profile]
 open TorusModes TorusEmbedding TorusGradient TorusTail TorusConsistency
 open TorusLimit TorusScheme TorusLegendre SpinContinuum Realization SpinRealization Filter
 open scoped Topology
@@ -106,18 +107,18 @@ theorem loss {m : ℕ} (hm : 0 < m) (s r k : ℕ) (z : Modes m) (x : Phase) :
   rw [Nat.add_comm s r] at e
   exact small.trans e
 
-def Rapid (s : ℕ) (U : ℝ → Phase) (Z : ∀ m, ℝ → Modes m) (T : ℝ) :=
-  ∀ k : ℕ, 0 < k → ∃ K : ℝ, 0 ≤ K ∧ ∀ᶠ m in atTop, ∀ t, |t| ≤ T →
+def Rapid (s : ℕ) (U : ℝ → Phase) (Z : ∀ m, ℝ → Modes m) (T : Slab) :=
+  ∀ k : ℕ, 0 < k → ∃ K : ℝ, 0 ≤ K ∧ ∀ᶠ m in atTop, ∀ t, t ∈ T.closed →
     ‖embed s m (Z m t) - U t‖ ≤ K / (m:ℝ)^k
 
-variable {s : ℕ} {C : Coefficients} {T : ℝ} {Z : ∀ m, ℝ → Modes m} {U : ℝ → Phase}
+variable {s : ℕ} {C : Coefficients} {T : Slab} {Z : ∀ m, ℝ → Modes m} {U : ℝ → Phase}
 
 theorem changeOrder (high : ∀ d, Bounded U T d) (rates : Rapid s U Z T) (r : ℕ) :
-    ∃ W : ℝ → Phase, (∀ t, |t| ≤ T → smoother r (W t) = smoother s (U t)) ∧
+    ∃ W : ℝ → Phase, (∀ t, t ∈ T.closed → smoother r (W t) = smoother s (U t)) ∧
       Rapid r W Z T := by
   obtain ⟨_,_,reg⟩ := high r
-  have ex (t : ℝ) : ∃ w, |t| ≤ T → U t = smoother r w := by
-    by_cases h : |t| ≤ T
+  have ex (t : ℝ) : ∃ w, t ∈ T.closed → U t = smoother r w := by
+    by_cases h : t ∈ T.closed
     · obtain ⟨w,e,_⟩ := reg t h
       exact ⟨w,fun _ => e⟩
     exact ⟨0,fun a => (h a).elim⟩
@@ -144,17 +145,17 @@ theorem changeOrder (high : ∀ d, Bounded U T d) (rates : Rapid s U Z T) (r : �
   field_simp
 
 theorem uniform (rates : Rapid s U Z T) (ε : ℝ) (hε : 0 < ε) :
-    ∀ᶠ m in atTop, ∀ t, |t| ≤ T → ‖embed s m (Z m t) - U t‖ < ε := by
+    ∀ᶠ m in atTop, ∀ t, t ∈ T.closed → ‖embed s m (Z m t) - U t‖ < ε := by
   obtain ⟨K,_,h⟩ := rates 1 zero_lt_one
   have small : Tendsto (fun m : ℕ => K / (m:ℝ)^1) atTop (𝓝 0) := by
     simpa using (tendsto_const_nhds (x := K)).div_atTop tendsto_natCast_atTop_atTop
   filter_upwards [h,small.eventually (gt_mem_nhds hε)] with m a b
   exact fun t ht => (a t ht).trans_lt b
 
-def All (D : ∀ m, Apparatus s C m) (U : ℝ → Phase) (Z : ∀ m, ℝ → Modes m) (T : ℝ) :=
-  ∀ r : ℕ, ∃ W : ℝ → Phase, (∀ t, |t| ≤ T → smoother r (W t) = smoother s (U t)) ∧
+def All (D : ∀ m, Apparatus s C m) (U : ℝ → Phase) (Z : ∀ m, ℝ → Modes m) (T : Slab) :=
+  ∀ r : ℕ, ∃ W : ℝ → Phase, (∀ t, t ∈ T.closed → smoother r (W t) = smoother s (U t)) ∧
     Rapid r W Z T ∧ ∀ ε : ℝ, 0 < ε → ∀ᶠ m in atTop, ∀ J : ℕ,
-      TorusDecode.count (D m) ≤ (J:ℝ) → ∀ t, |t| ≤ T →
+      TorusDecode.count (D m) ≤ (J:ℝ) → ∀ t, t ∈ T.closed →
         ‖embed r m (TorusDecode.decode (D m) J (Z m 0) t) - W t‖ < ε
 
 theorem joint {D : ∀ m, Apparatus s C m} (high : ∀ d, Bounded U T d)

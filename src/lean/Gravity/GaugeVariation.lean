@@ -21,7 +21,7 @@ def residual (B : ℝ) (z : Jet) : Component → ℝ
 def metric (g : ℝ) (z : Jet) :=
   ∀ i j, reverse (ricci z.metric₂) i j = g^2 * stress z.p i j + correction z i j
 
-variable {B g T : ℝ} {α : Type}
+variable {B g : ℝ} {T : Slab} {α : Type}
 
 /-- Spatial localization after temporal testing. -/
 theorem localized (z : Patch → Jet) (d : Patch → ℝ) (unit : 2*B*g^2 = 1)
@@ -81,23 +81,24 @@ theorem differentiated {z : Jet} {q : ℝ → Jet} {i : Index} (d : Direction z 
 
 /-- Directions may use a different frame for each base point. No single
 frame is required to have vanishing connection on an open set. -/
-structure Geometry (z : ℝ → Patch → Jet) (other : α → ℝ → Patch → Jet) (T : ℝ) : Prop where
-  gaugeCont : ∀ x i, ContinuousOn (fun t => (z t x).C i) (Icc (-T) T)
-  hessCont : ∀ x i j, ContinuousOn (fun t => (z t x).H i j) (Icc (-T) T)
-  gradCont : ∀ x i, ContinuousOn (fun t => (z t x).p i) (Icc (-T) T)
-  ricCont : ∀ x i j, ContinuousOn (fun t => ricci (z t x).metric₂ i j) (Icc (-T) T)
-  metricSym : ∀ t, |t| < T → ∀ x, Third (z t x).metric₃
-  scalarSym : ∀ t, |t| < T → ∀ x a b, (z t x).H a b = (z t x).H b a
-  comm : ∀ t, |t| < T → ∀ x i b, (z t x).A i b i - (z t x).A b i i =
+structure Geometry (z : ℝ → Patch → Jet) (other : α → ℝ → Patch → Jet) (T : Slab) : Prop where
+  centre : 0 ∈ T.core
+  gaugeCont : ∀ x i, ContinuousOn (fun t => (z t x).C i) T.closed
+  hessCont : ∀ x i j, ContinuousOn (fun t => (z t x).H i j) T.closed
+  gradCont : ∀ x i, ContinuousOn (fun t => (z t x).p i) T.closed
+  ricCont : ∀ x i j, ContinuousOn (fun t => ricci (z t x).metric₂ i j) T.closed
+  metricSym : ∀ t, t ∈ T.core → ∀ x, Third (z t x).metric₃
+  scalarSym : ∀ t, t ∈ T.core → ∀ x a b, (z t x).H a b = (z t x).H b a
+  comm : ∀ t, t ∈ T.core → ∀ x i b, (z t x).A i b i - (z t x).A b i i =
     ∑ j, (z t x).curvature i b j * (z t x).C j
-  curves : ∀ t, |t| < T → ∀ x i, ∃ r : α, ∃ τ : ℝ → ℝ, ∃ y : ℝ → Patch,
-    (∀ᶠ s in 𝓝 0, |τ s| < T) ∧ Direction (z t x) (fun s => other r (τ s) (y s)) i
+  curves : ∀ t, t ∈ T.core → ∀ x i, ∃ r : α, ∃ τ : ℝ → ℝ, ∃ y : ℝ → Patch,
+    (∀ᶠ s in 𝓝 0, τ s ∈ T.core) ∧ Direction (z t x) (fun s => other r (τ s) (y s)) i
 
 theorem reduced {z : ℝ → Patch → Jet}
-    (eq : ∀ t, |t| < T → ∀ x, metric g (z t x) ∧ tr (z t x).H = 0)
+    (eq : ∀ t, t ∈ T.core → ∀ x, metric g (z t x) ∧ tr (z t x).H = 0)
     {other : α → ℝ → Patch → Jet}
-    (alt : ∀ r t, |t| < T → ∀ x, metric g (other r t x))
-    (geom : Geometry z other T) (t : ℝ) (ht : |t| < T) (x : Patch) :
+    (alt : ∀ r t, t ∈ T.core → ∀ x, metric g (other r t x))
+    (geom : Geometry z other T) (t : ℝ) (ht : t ∈ T.core) (x : Patch) :
     Reduced (z t x) g := by
   have e := eq t ht x
   refine ⟨geom.metricSym t ht x, geom.scalarSym t ht x, e.2,
@@ -110,19 +111,19 @@ theorem reduced {z : ℝ → Patch → Jet}
 /-- The first-order representation of the constraint wave and the
 identification of its energy variables with the geometric jets. -/
 structure Reduction (Y : Type) [NormedAddCommGroup Y] [InnerProductSpace ℝ Y]
-    (z : ℝ → Patch → Jet) (T : ℝ) where
+    (z : ℝ → Patch → Jet) (T : Slab) where
   u : ℝ → Y
   v : ℝ → Y
   S : ℝ → SpatialEnergy.Op Y
   R : ℝ → SpatialEnergy.Op Y
   bound : ℝ
   nonneg : 0 ≤ bound
-  faithful : ∀ t, |t| < T → (u t = 0 ↔ ∀ x, (z t x).C = 0 ∧ (z t x).D = 0)
-  du : ∀ t, |t| < T → HasDerivAt u (v t) t
-  ds : ∀ t, |t| < T → HasDerivAt S (R t) t
+  faithful : ∀ t, t ∈ T.core → (u t = 0 ↔ ∀ x, (z t x).C = 0 ∧ (z t x).D = 0)
+  du : ∀ t, t ∈ T.core → HasDerivAt u (v t) t
+  ds : ∀ t, t ∈ T.core → HasDerivAt S (R t) t
   inject : ℝ → (Patch → Vec) → Y
   zero : ∀ t, inject t 0 = 0
-  system : ∀ t, |t| < T → System (S t) (R t) (u t)
+  system : ∀ t, t ∈ T.core → System (S t) (R t) (u t)
     (v t - inject t (fun x => source (z t x))) bound
 
 def Initial (z : ℝ → Patch → Jet) (g : ℝ) :=
@@ -130,33 +131,31 @@ def Initial (z : ℝ → Patch → Jet) (g : ℝ) :=
   (∀ x i, i ≠ 0 → ∀ j, (z 0 x).D i j = 0) ∧
   ∀ x b, reverse (ricci (z 0 x).metric₂) 0 b = g^2 * stress (z 0 x).p 0 b
 
-def EinsteinScalar (z : ℝ → Patch → Jet) (g T : ℝ) :=
-  ∀ t, |t| ≤ T → ∀ x, (z t x).C = 0 ∧ tr (z t x).H = 0 ∧
+def EinsteinScalar (z : ℝ → Patch → Jet) (g : ℝ) (T : Slab) :=
+  ∀ t, t ∈ T.closed → ∀ x, (z t x).C = 0 ∧ tr (z t x).H = 0 ∧
     ∀ a b, reverse (ricci (z t x).metric₂) a b = g^2 * stress (z t x).p a b
 
-theorem endpoints {f h : ℝ → ℝ} (pos : 0 < T)
-    (cf : ContinuousOn f (Icc (-T) T)) (ch : ContinuousOn h (Icc (-T) T))
-    (inside : ∀ t, |t| < T → f t = h t) (t : ℝ) (ht : |t| ≤ T) : f t = h t := by
-  have eq : EqOn f h (Ioo (-T) T) := fun _ ht => inside _ (abs_lt.mpr ht)
-  exact eq.of_subset_closure cf ch Ioo_subset_Icc_self
-    (by rw [closure_Ioo (by linarith : -T ≠ T)]) (abs_le.mp ht)
+theorem endpoints {f h : ℝ → ℝ} (pos : T.lo < T.hi)
+    (cf : ContinuousOn f T.closed) (ch : ContinuousOn h T.closed)
+    (inside : ∀ t, t ∈ T.core → f t = h t) (t : ℝ) (ht : t ∈ T.closed) : f t = h t := by
+  exact Slab.extend pos cf ch inside t ht
 
 theorem einstein {Y : Type} [NormedAddCommGroup Y] [InnerProductSpace ℝ Y]
     {z : ℝ → Patch → Jet}
-    (eq : ∀ t, |t| < T → ∀ x, metric g (z t x) ∧ tr (z t x).H = 0)
+    (eq : ∀ t, t ∈ T.core → ∀ x, metric g (z t x) ∧ tr (z t x).H = 0)
     {other : α → ℝ → Patch → Jet}
-    (alt : ∀ r t, |t| < T → ∀ x, metric g (other r t x))
+    (alt : ∀ r t, t ∈ T.core → ∀ x, metric g (other r t x))
     (geom : Geometry z other T) (wave : Reduction Y z T)
-    (init : Initial z g) (pos : 0 < T) : EinsteinScalar z g T := by
-  have inside (t : ℝ) (ht : |t| < T) (x : Patch) :
+    (init : Initial z g) (pos : T.lo < T.hi) : EinsteinScalar z g T := by
+  have inside (t : ℝ) (ht : t ∈ T.core) (x : Patch) :
       (z t x).C = 0 ∧ tr (z t x).H = 0 ∧
       ∀ a b, reverse (ricci (z t x).metric₂) a b = g^2 * stress (z t x).p a b := by
     have r := reduced eq alt geom
-    have h := constrained (T := |t|) z wave.u wave.v wave.S wave.R wave.nonneg
-      (fun s hs => r s (hs.trans_lt ht)) init.1 init.2.1 init.2.2
-      (fun s hs => wave.faithful s (hs.trans_lt ht)) (fun s hs => wave.du s (hs.trans_lt ht))
-      (fun s hs => wave.ds s (hs.trans_lt ht)) wave.inject wave.zero
-      (fun s hs => wave.system s (hs.trans_lt ht)) t le_rfl x
+    have h := constrained (T := Slab.segment t) z wave.u wave.v wave.S wave.R wave.nonneg
+      (fun s hs => r s (Slab.between geom.centre ht hs)) init.1 init.2.1 init.2.2
+      (fun s hs => wave.faithful s (Slab.between geom.centre ht hs)) (fun s hs => wave.du s (Slab.between geom.centre ht hs))
+      (fun s hs => wave.ds s (Slab.between geom.centre ht hs)) wave.inject wave.zero
+      (fun s hs => wave.system s (Slab.between geom.centre ht hs)) t (Slab.finish t) x
     exact ⟨h.1, (r t ht x).scalar, h.2.2⟩
   intro t ht x
   have hc := geom.hessCont x

@@ -21,7 +21,7 @@ def declarations():
                 stack.append(m[1])
             if m := re.match(r"^end (\S+)", line):
                 require(stack.pop() == m[1], f"namespace mismatch in {path}")
-            if m := re.match(r"^(?:noncomputable )?(theorem|def) (\S+)", line):
+            if m := re.match(r"^(?:@\[[^]]+\] )?(?:noncomputable )?(theorem|def|abbrev) (\S+)", line):
                 name = ".".join([*stack, m[2]])
                 require(name not in names, f"duplicate {name} at {path}:{number}")
                 names[name] = m[1]

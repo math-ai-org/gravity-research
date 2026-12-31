@@ -124,7 +124,7 @@ theorem extend {F : V → V} {x : V} {good : V → Prop} {d T : ℝ} (hd : 0 < d
     s ⟨by linarith [(abs_le.mp hs).1], (abs_le.mp hs).2⟩
 
 theorem existsRow {o : ι → Op (Row σ)} (ho : ∀ a, IsSelfAdjoint (o a))
-    (n : ℕ) (f : Test ι) {x : Row σ} (hx : ‖x‖ = 1) (T : ℝ) :
+    (n : ℕ) (f : Test ι) {x : Row σ} (hx : ‖x‖ = 1) (T : Slab) :
     ∃ q, q 0 = x ∧ RowEquation o n f q T := by
   obtain ⟨d, hd, h⟩ := localTime (fun _ _ => (smooth o n f).contDiffAt) (isCompact_sphere 0 1)
   have step (v : Row σ) (hv : ‖v‖ = 1) : ExistsOn (rhs o n f) v d :=
@@ -138,15 +138,17 @@ theorem existsRow {o : ι → Op (Row σ)} (ho : ∀ a, IsSelfAdjoint (o a))
       obtain ⟨q, init, eq⟩ := ih
       rw [Nat.cast_succ, add_mul, one_mul]
       exact extend (good := fun v => ‖v‖ = 1) hd (by positivity) step q init eq
-        (normRow ho (n := n) (f := f) eq (by rw [init, hx]))
-  obtain ⟨k, hk⟩ := exists_nat_gt (T/d)
+        (fun t ht => normRow ho (n := n) (f := f)
+          (T := ⟨-(k*d),k*d,neg_nonpos.mpr (by positivity),by positivity⟩)
+          (fun t a => eq t (abs_le.mpr a)) (by rw [init, hx]) t (abs_le.mp ht))
+  obtain ⟨k, hk⟩ := exists_nat_gt (T.radius/d)
   obtain ⟨q, init, eq⟩ := iter k
-  exact ⟨q, init, fun t ht => eq t (ht.trans ((div_lt_iff₀ hd).mp hk).le)⟩
+  exact ⟨q, init, fun t ht => eq t ((Slab.bound ht).trans ((div_lt_iff₀ hd).mp hk).le)⟩
 
 theorem unique {o : ι → Op (Row σ)} (ho : ∀ a, IsSelfAdjoint (o a))
-    {n : ℕ} {f : Test ι} {q r : ℝ → Row σ} {T : ℝ}
+    {n : ℕ} {f : Test ι} {q r : ℝ → Row σ} {T : Slab}
     (hq : RowEquation o n f q T) (hr : RowEquation o n f r T)
-    (unit : ‖q 0‖ = 1) (eq : q 0 = r 0) (t : ℝ) (ht : |t| ≤ T) :
+    (unit : ‖q 0‖ = 1) (eq : q 0 = r 0) (t : ℝ) (ht : t ∈ T.closed) :
     q t = r t := by
   obtain ⟨K, hK⟩ := (smooth o n f).contDiffOn.exists_lipschitzOnWith one_ne_zero
     (convex_closedBall (0 : Row σ) 1) (isCompact_closedBall _ _)
@@ -176,11 +178,11 @@ Hermitian family, the row count and the unit input row enter. -/
 theorem realization [Nonempty σ] {o : ι → Op (Row σ)} (ho : ∀ a, IsSelfAdjoint (o a))
     (span : ∀ A : Op (Row σ), IsSelfAdjoint A → A ∈ Submodule.span ℝ (range o))
     {n : ℕ} (hn : 0 < n) {f : Test ι} (hf : ∀ y, conj (f y) = f y)
-    {x : Row σ} (hx : ‖x‖ = 1) (T : ℝ) :
+    {x : Row σ} (hx : ‖x‖ = 1) (T : Slab) :
     ∃ q, q 0 = x ∧ RowEquation o n f q T ∧
-      (∀ r, r 0 = x → RowEquation o n f r T → ∀ t, |t| ≤ T → r t = q t) ∧
+      (∀ r, r 0 = x → RowEquation o n f r T → ∀ t, t ∈ T.closed → r t = q t) ∧
       ∀ g : Test ι, ∀ ε : ℝ, 0 < ε →
-        ∀ᶠ J : ℕ in atTop, ∀ t : ℝ, |t| ≤ T → error o n J f g q t < ε := by
+        ∀ᶠ J : ℕ in atTop, ∀ t : ℝ, t ∈ T.closed → error o n J f g q t < ε := by
   obtain ⟨c, law⟩ := constants ho span
   obtain ⟨q, init, eq⟩ := existsRow ho n f hx T
   refine ⟨q, init, eq, fun r hr he => unique ho he eq (by rw [hr, hx]) (hr.trans init.symm),

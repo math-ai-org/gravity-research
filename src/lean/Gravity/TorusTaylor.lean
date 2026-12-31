@@ -98,18 +98,18 @@ def diff (m : ℕ) (x y : Phase) :=
   dH s C (TorusModes.filter m x) - dH s C (TorusModes.filter m y) -
     hessian s C y (TorusModes.filter m (x-y))
 
-variable {U : ℝ → Phase} {T : ℝ}
+variable {U : ℝ → Phase} {T : Slab}
 
 /-- The polynomial cost of duality cancels against the tube width.
 Only the smoothness of the unfiltered Hamiltonian near the compact
 reference and a high norm of the reference enter this estimate. -/
-theorem uniform (cont : ContinuousOn U (Icc (-T) T))
-    (ok : ∀ t, |t| ≤ T → U t ∈ region (system s C))
+theorem uniform (cont : ContinuousOn U T.closed)
+    (ok : ∀ t, t ∈ T.closed → U t ∈ region (system s C))
     (high : Bounded U T (1 + loss s)) :
-    ∀ᶠ m in atTop, ∀ t, |t| ≤ T → ∀ x : Phase, ‖x - U t‖ ≤ width s m →
+    ∀ᶠ m in atTop, ∀ t, t ∈ T.closed → ∀ x : Phase, ‖x - U t‖ ≤ width s m →
       TorusConsistency.cost s m ^ 2 * ‖diff s C m x (U t)‖ ≤ ‖x - U t‖ := by
   obtain ⟨a,L,ha,hL,h⟩ := neighbourhood s C (isCompact_Icc.image_of_continuousOn cont)
-    (by rintro _ ⟨t,ht,rfl⟩; exact ok t (abs_le.mpr ht))
+    (by rintro _ ⟨t,ht,rfl⟩; exact ok t ht)
   obtain ⟨A,hA,reg⟩ := high
   have tiny : Tendsto (fun m => width s m * (1+A)) atTop (𝓝 0) := by
     simpa only [zero_mul] using (shrinks s).mul_const (1+A)
@@ -127,7 +127,7 @@ theorem uniform (cont : ContinuousOn U (Icc (-T) T))
   have h₃ : ‖TorusModes.filter m x - U t‖ ≤ width s m * (1+A) := by
     rw [mul_one_add]
     exact (norm_sub_le_norm_sub_add_norm_sub _ _ _).trans (add_le_add (h₂.trans close) h₁)
-  have h₄ := remainder s C δ hL (h (U t) ⟨t,abs_le.mp ht,rfl⟩)
+  have h₄ := remainder s C δ hL (h (U t) ⟨t,ht,rfl⟩)
     (h₁.trans (by rw [mul_one_add]; exact le_add_of_nonneg_left hp.le)) h₃
   rw [diff,map_sub (TorusModes.filter _)]
   refine (mul_le_mul_of_nonneg_left h₄ (sq_nonneg _)).trans ?_

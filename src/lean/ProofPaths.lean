@@ -55,7 +55,19 @@ run_cmd do
   -- Inspect the constructor domains as well as the theorem's public type.
   -- In particular the variation and spatial-estimate inputs must not wrap
   -- a field equation, stationarity or a measurement conclusion.
-  let linearization := [``Gravity.TorusFrozen.Linearization.mk,
+  let spacetime := [``Gravity.TorusPointwise.Smooth, ``Gravity.TorusSpacetime.Smooth, ``Gravity.TorusSpacetime.jet,
+    ``Gravity.TorusFirstVariation.equation, ``Gravity.TorusFirstVariation.localForm, ``Gravity.TorusEuler.regular]
+  let chartInputs := spacetime ++ [``Gravity.TorusOrthogonal.Domain.mk, ``Gravity.TorusPivot.Valid,
+    ``Gravity.TorusConcrete.region, ``Gravity.TorusTetrad.chart,
+    ``Gravity.TorusLocalAtlas.Local.mk, ``Gravity.TorusSmoothDensity.SmoothAt.mk,
+    ``Gravity.TorusFamilies.Smooth, ``Gravity.TorusLocalAtlas.samples]
+  let actionInputs := chartInputs ++ [``Gravity.TorusLagrangian.Represents, ``Gravity.TorusLagrangian.Potential.mk,
+    ``Gravity.TorusSecond.SmoothDensity.mk, ``Gravity.TorusLagrangian.variation]
+  let physicalInputs := actionInputs ++ [``Gravity.TorusPhysical.Differential.mk, ``Gravity.TorusPhysical.Frames.mk,
+    ``Gravity.TorusWaveOrbit.Coefficients.mk, ``Gravity.TorusWaveOrbit.RegularField,
+    ``Gravity.TorusFlux.Variation.mk, ``Gravity.TorusFlux.Commutator, ``Gravity.TorusPrincipal.Matches,
+    ``Gravity.TorusPrincipal.Correction.mk, ``Gravity.TorusFlux.Data.mk, ``Gravity.TorusMaterial.Chart.mk]
+  let linearization := physicalInputs ++ [``Gravity.TorusFrozen.Linearization.mk,
     ``Gravity.TorusLinear.HessianForm, ``Gravity.TorusLinear.Gradients]
   let inputs := linearization ++ [``Gravity.LegendreFlow.Model.mk, ``Gravity.LegendreFlow.Regular.mk,
     ``Gravity.Realization.Scheme.mk, ``Gravity.SpinChart.Chart.mk,
@@ -76,7 +88,11 @@ run_cmd do
     ``Gravity.TorusRealization.Reference.mk, ``Gravity.TorusRealization.LocalBounds,
     ``Gravity.TorusKernel.Lipschitz, ``Gravity.TorusWave.Regular.mk, ``Gravity.TorusJacobian.Data.mk,
     ``Gravity.TorusStability.Estimates.mk, ``Gravity.TorusRealization.CoefficientBounds,
-    ``Gravity.TorusDensity.Representation.mk, ``Gravity.TorusDensity.Atlas.mk, ``Gravity.TorusFrame.Frame.mk]
+    ``Gravity.TorusDensity.Representation.mk, ``Gravity.TorusDensity.Atlas.mk, ``Gravity.TorusFrame.Frame.mk,
+    ``Gravity.TorusRecovery.SplitField, ``Gravity.TorusADM.Split.mk,
+    ``Gravity.TorusBianchi.Region.mk, ``Gravity.TorusPropagation.harmonic, ``Gravity.TorusEinstein.constraints,
+    ``Gravity.TorusCauchy.Data.mk, ``Gravity.TorusCauchy.constraints,
+    ``Gravity.TorusInitialSlice.Starts, ``Gravity.TorusPreparation.initial]
   for name in inputs do
     let some decl := env.find? name | throwError "Missing input {name}"
     let used := decl.type.getUsedConstants.foldl (fun a n => dependencies env n a)
@@ -88,7 +104,13 @@ run_cmd do
   for root in [``Gravity.SpinExistence.realization, ``Gravity.SpinStandard.realization,
       ``Gravity.SpinContinuum.iterated, ``Gravity.SpinPulse.central,
       ``Gravity.EinsteinLimit.conditional, ``Gravity.TorusLimit.conditional,
-      ``Gravity.TorusRealization.realization, ``Gravity.TorusFrozen.realization] do
+      ``Gravity.TorusRealization.realization, ``Gravity.TorusFrozen.realization,
+      ``Gravity.TorusPhysical.realization, ``Gravity.TorusSecond.realization,
+      ``Gravity.TorusLocalAtlas.realization, ``Gravity.TorusConcrete.realization, ``Gravity.TorusDynamical.realization,
+      ``Gravity.TorusRecovery.realization,
+      ``Gravity.TorusFieldLimit.realization, ``Gravity.TorusEinsteinLimit.realization,
+      ``Gravity.TorusCauchyLimit.realization, ``Gravity.TorusEndToEnd.realization,
+      ``Gravity.TorusTheorem.realization] do
     let realized := dependencies env root {}
     for dep in [``Gravity.SpinLimit.Drift, ``Gravity.SpinLimit.Read, ``Gravity.SpinLimit.observable] do
       if realized.contains dep then
@@ -148,6 +170,168 @@ run_cmd do
       | .forallE _ dom _ _ => dom.getUsedConstants.contains dep
       | _ => false
     if input.isSome then throwError "Unexpected input {dep} to {frozen.name}"
+  let some concrete := env.find? ``Gravity.TorusPhysical.realization | throwError "Missing physical theorem"
+  let derived := [``Gravity.TorusFrozen.Linearization, ``Gravity.TorusLinear.HessianForm,
+    ``Gravity.TorusPrincipal.Cone, ``Gravity.TorusWave.Regular, ``Gravity.TorusKernel.Lipschitz,
+    ``Gravity.TorusStability.Control, ``Gravity.TorusCoercive.Lower]
+  for name in physicalInputs do
+    let some d := env.find? name | throwError "Missing {name}"
+    let used := d.type.getUsedConstants.foldl (fun a n => dependencies env n a)
+      (dependencies env name {})
+    for dep in derived do
+      if used.contains dep then throwError "Derived condition {dep} in {name}"
+  for dep in forbidden ++ finiteTests ++ derived ++ [``Gravity.SpinRealization.Trajectory,
+      ``Gravity.EinsteinLimit.Limit, ``Gravity.TorusRealization.Spectral, ``Gravity.TorusOrders.All] do
+    let input := concrete.type.find? fun e =>
+      match e with
+      | .forallE _ dom _ _ => dom.getUsedConstants.contains dep
+      | _ => false
+    if input.isSome then throwError "Unexpected input {dep} to {concrete.name}"
+  let some action := env.find? ``Gravity.TorusSecond.realization | throwError "Missing action theorem"
+  let constructed := [``Gravity.TorusPhysical.Differential, ``Gravity.TorusFlux.Variation,
+    ``Gravity.TorusPrincipal.Matches, ``Gravity.TorusConstitutive.Regular,
+    ``Gravity.TorusFlux.Commutator, ``Gravity.TorusSymbol.change, ``Gravity.TorusSymbol.positionVariation]
+  for name in actionInputs do
+    let some d := env.find? name | throwError "Missing {name}"
+    let used := d.type.getUsedConstants.foldl (fun a n => dependencies env n a)
+      (dependencies env name {})
+    for dep in constructed do
+      if used.contains dep then throwError "Hamiltonian input {dep} in {name}"
+  for dep in forbidden ++ finiteTests ++ derived ++ constructed ++ [``Gravity.SpinRealization.Trajectory,
+      ``Gravity.EinsteinLimit.Limit, ``Gravity.TorusRealization.Spectral, ``Gravity.TorusOrders.All] do
+    let input := action.type.find? fun e =>
+      match e with
+      | .forallE _ dom _ _ => dom.getUsedConstants.contains dep
+      | _ => false
+    if input.isSome then throwError "Unexpected input {dep} to {action.name}"
+  let some chart := env.find? ``Gravity.TorusLocalAtlas.realization | throwError "Missing atlas theorem"
+  let calculated := [``Gravity.TorusSecond.SmoothDensity, ``Gravity.TorusLagrangian.Represents,
+    ``Gravity.TorusBlocks.Fits, ``Gravity.TorusWaveOrbit.Coefficients, ``Gravity.TorusLagrangian.second,
+    ``Gravity.TorusDensityHessian.Regular, ``Gravity.TorusLagrangian.Potential]
+  for name in chartInputs do
+    let some d := env.find? name | throwError "Missing {name}"
+    let used := d.type.getUsedConstants.foldl (fun a n => dependencies env n a)
+      (dependencies env name {})
+    for dep in calculated do
+      if used.contains dep then throwError "Computed density input {dep} in {name}"
+  for dep in forbidden ++ finiteTests ++ derived ++ constructed ++ calculated ++
+      [``Gravity.SpinRealization.Trajectory, ``Gravity.EinsteinLimit.Limit,
+       ``Gravity.TorusRealization.Spectral, ``Gravity.TorusOrders.All] do
+    let input := chart.type.find? fun e =>
+      match e with
+      | .forallE _ dom _ _ => dom.getUsedConstants.contains dep
+      | _ => false
+    if input.isSome then throwError "Unexpected input {dep} to {chart.name}"
+  let some density := env.find? ``Gravity.TorusConcrete.realization | throwError "Missing density theorem"
+  for dep in forbidden ++ finiteTests ++ derived ++ constructed ++ calculated ++
+      [``Gravity.TorusLegendre.Coefficients, ``Gravity.TorusDensity.Atlas,
+       ``Gravity.TorusDensity.Representation, ``Gravity.TorusLocalAtlas.Local, ``Gravity.TorusCoordinates.Tetrad,
+       ``Gravity.TorusSmoothDensity.SmoothAt, ``Gravity.TorusProduct.Acts, ``Gravity.TorusResponse.Realizes,
+       ``Gravity.TorusCoordinates.Orthonormal, ``Gravity.SpinRealization.Trajectory,
+       ``Gravity.EinsteinLimit.Limit, ``Gravity.TorusRealization.Spectral, ``Gravity.TorusOrders.All] do
+    if (density.type.find? fun e => match e with
+      | .forallE _ dom _ _ => dom.getUsedConstants.contains dep
+      | _ => false).isSome then throwError "Unexpected input {dep} to {density.name}"
+  let independent := [``Gravity.TorusRealization.Reference, ``Gravity.TorusConsistency.Bounded,
+    ``Gravity.TorusFamilies.Smooth, ``Gravity.TorusEuler.Weak, ``Gravity.TorusConsistency.dH,
+    ``Gravity.TorusDensity.Atlas, ``Gravity.TorusDensity.Representation, ``Gravity.TorusLocalAtlas.Local,
+    ``Gravity.TorusRealization.Spectral, ``Gravity.TorusOrders.All, ``Gravity.TorusDynamical.Result,
+    ``Gravity.TorusMomentumPath.phase, ``Gravity.SpinRealization.Trajectory]
+  let excluded := [``Gravity.LocalVariation.Input, ``Gravity.GaugeVariation.Geometry,
+    ``Gravity.GaugeVariation.Reduction, ``Gravity.HarmonicInitial.Data, ``Gravity.GaugeVariation.EinsteinScalar,
+    ``Gravity.EinsteinLimit.ofTrajectories, ``Gravity.EinsteinLimit.conditional]
+  let fieldOutputs := [``Gravity.TorusFieldLimit.Equations, ``Gravity.TorusReduced.equation,
+    ``Gravity.TorusCurrent.wave, ``Gravity.TorusReduced.correction, ``Gravity.TorusEinstein.Einstein,
+    ``Gravity.TorusRestricted.Laws, ``Gravity.TorusDecoded.Output,
+    ``Gravity.TorusConstraintWave.wave, ``Gravity.TorusCarrier.linearWave,
+    ``Gravity.TorusEinsteinLimit.Laws, ``Gravity.TorusStressBalance.gaugeBalance]
+  for name in spacetime do
+    let used := dependencies env name {}
+    for dep in independent ++ excluded ++ fieldOutputs ++ [``Gravity.TorusRicci.ricci,
+        ``Gravity.TorusPropagation.harmonic, ``Gravity.TorusEinstein.constraints] do
+      if used.contains dep then throwError "Unexpected input {dep} in {name}"
+  for name in [``Gravity.TorusRecovery.SplitField, ``Gravity.TorusADM.Split.mk,
+    ``Gravity.TorusBianchi.Region.mk, ``Gravity.TorusPropagation.harmonic, ``Gravity.TorusEinstein.constraints] do
+    let deps := dependencies env name {}
+    for dep in independent ++ excluded ++ fieldOutputs ++ [``Gravity.TorusPulse.Matches, ``Gravity.TorusRecovery.Measured] do
+      if deps.contains dep then throwError "Unexpected input {dep} in {name}"
+  let cauchyInputs := [``Gravity.TorusCanonical.constraints, ``Gravity.TorusCauchy.Data.mk, ``Gravity.TorusCauchy.constraints,
+    ``Gravity.TorusInitialSlice.Starts, ``Gravity.TorusPreparation.initial, ``Gravity.TorusPreparation.prepared]
+  let external := [``Gravity.TorusEinstein.constraints, ``Gravity.TorusPropagation.harmonic,
+    ``Gravity.TorusDynamical.lift, ``Gravity.TorusRicci.ricci, ``Gravity.TorusBianchi.curvature,
+    ``Gravity.TorusCoordinateField.Γ, ``Gravity.TorusCoordinateField.C, ``Gravity.TorusRecovery.Measured]
+  let canonical := dependencies env ``Gravity.TorusCanonical.constraints {}
+  for dep in [``Gravity.TorusCauchy.constraints, ``Gravity.TorusCauchy.metric,
+      ``Gravity.TorusCauchy.connection, ``Gravity.TorusCauchy.curvature,
+      ``Gravity.TorusCauchy.Data.N, ``Gravity.TorusCauchy.Data.β] do
+    if canonical.contains dep then throwError "Ambient data {dep} in intrinsic ADM constraints"
+  for name in cauchyInputs do
+    let used := dependencies env name {}
+    for dep in independent ++ excluded ++ fieldOutputs ++ external ++ [``Gravity.TorusFirstVariation.equation] do
+      if used.contains dep then throwError "Unexpected input {dep} in {name}"
+    if name != ``Gravity.TorusInitialSlice.Starts && used.contains ``Gravity.TorusCoordinateField.field then
+      throwError "Spacetime solution used to construct {name}"
+  for root in [``Gravity.TorusDynamical.realization, ``Gravity.TorusRecovery.realization,
+      ``Gravity.TorusFieldLimit.realization, ``Gravity.TorusEinsteinLimit.realization,
+      ``Gravity.TorusCauchyLimit.realization, ``Gravity.TorusEndToEnd.realization,
+      ``Gravity.TorusTheorem.realization] do
+    let some dyn := env.find? root | throwError "Missing dynamical theorem"
+    let extra := if [``Gravity.TorusTheorem.realization, ``Gravity.TorusEndToEnd.realization, ``Gravity.TorusCauchyLimit.realization].contains root
+      then external ++ [``Gravity.TorusRealizedGraph.Setup, ``Gravity.TorusRealizedGraph.Output,
+        ``Gravity.GraphProtocol.Ready, ``Gravity.TorusRealizedGraph.Physical,
+        ``Gravity.GraphApparatus.Measures, ``Gravity.TorusMeasurement.Logical] else []
+    let initial := if [``Gravity.TorusTheorem.realization, ``Gravity.TorusEndToEnd.realization].contains root then
+      [``Gravity.TorusCauchy.constraints, ``Gravity.TorusSpatialConstraint.constraints,
+        ``Gravity.TorusSliceDiff.Regular, ``Gravity.TorusGaussTrace.Skew,
+        ``Gravity.TorusCopyRate.Bound, ``Gravity.TorusCopyRate.Prepared, ``Gravity.TorusSobolevLimit.Uniform,
+        ``Gravity.GraphOneForm.Canonical] else []
+    let calibration := if root == ``Gravity.TorusTheorem.realization then
+      [``Gravity.TorusScheme.Coding, ``Gravity.TorusScheme.Profile, ``Gravity.SpinAtlas.Calibrated,
+        ``Gravity.TorusSpinCalibrated.Calibration, ``Gravity.TorusSpinCalibrated.Realizes] else []
+    for dep in calibration ++ independent ++ fieldOutputs ++ extra ++ initial ++ forbidden ++ finiteTests ++ derived ++ constructed ++ calculated do
+      if (dyn.type.find? fun e => match e with
+        | .forallE _ dom _ _ => dom.getUsedConstants.contains dep
+        | _ => false).isSome then throwError "Unexpected input {dep} to {dyn.name}"
+    let used := dependencies env dyn.name {}
+    for dep in excluded ++ [``Gravity.ScalarAction.Sector, ``Gravity.ScalarReadout.Coupling,
+        ``Gravity.ScalarExperiment.construct, ``Gravity.ScalarReadout.identify] do
+      if used.contains dep then throwError "Unexpected dependency {dep} in {dyn.name}"
+  -- The decoder reads expectation values. It must not consult a continuum
+  -- solution or the equation used to identify the limit.
+  for name in [``Gravity.TorusDecoded.field, ``Gravity.TorusDecoded.experiment,
+      ``Gravity.TorusDynamical.device, ``Gravity.TorusSpinAxes.setup] do
+    let used := dependencies env name {}
+    for dep in fieldOutputs ++ excluded ++ [``Gravity.TorusDynamical.lift,
+        ``Gravity.TorusFirstVariation.equation, ``Gravity.TorusSpacetime.jet,
+        ``Gravity.TorusInitialSlice.Starts, ``Gravity.TorusCanonical.constraints,
+        ``Gravity.TorusCauchy.Data, ``Gravity.TorusBianchi.Region, ``Gravity.TorusRecovery.Measured] do
+      if used.contains dep then throwError "Unexpected dependency {dep} of {name}"
+  -- Inspect the corollary with just an existence hypothesis. The vacuum
+  -- witness and the earlier abstract limit theorems play no role in its proof.
+  let some dataProof := env.find? ``Gravity.TorusFromData.readout
+    | throwError "Missing readout from Cauchy data"
+  for dep in fieldOutputs ++ independent ++ [``Gravity.TorusDecoded.field,
+      ``Gravity.TorusFromData.decoded, ``Gravity.TorusFirstVariation.equation] do
+    if (dataProof.type.find? fun e => match e with
+        | .forallE _ dom _ _ => dom.getUsedConstants.contains dep
+        | _ => false).isSome then throwError "Unexpected premise {dep} in {dataProof.name}"
+  let fromData := dependencies env dataProof.name {}
+  for dep in excluded ++ [``Gravity.TorusLimit.conditional, ``Gravity.TorusVacuum.realization,
+      ``Gravity.TorusVacuum.evolution, ``Gravity.TorusVacuum.data] do
+    if fromData.contains dep then throwError "Unexpected dependency {dep} of {dataProof.name}"
+  let decoded := dependencies env ``Gravity.TorusFromData.decoded {}
+  for dep in [``Gravity.TorusDecoded.field, ``Gravity.TorusDecode.decode,
+      ``Gravity.TorusSpinAxes.setup, ``Gravity.TorusDynamical.device,
+      ``Gravity.TorusPreparation.initial, ``Gravity.TorusEmbedding.project] do
+    unless decoded.contains dep do throwError "Missing {dep} in the Cauchy decoder"
+  for dep in external ++ fieldOutputs ++ excluded ++ [``Gravity.TorusFromData.Evolution,
+      ``Gravity.TorusFirstVariation.equation, ``Gravity.TorusSpacetime.jet,
+      ``Gravity.TorusCanonical.constraints, ``Gravity.TorusInitialSlice.Starts] do
+    if decoded.contains dep then throwError "Unexpected input {dep} to the Cauchy decoder"
+  let evolution := dependencies env ``Gravity.TorusFromData.Evolution {}
+  for dep in fieldOutputs ++ excluded ++ [``Gravity.TorusFromData.decoded,
+      ``Gravity.TorusDynamical.lift, ``Gravity.TorusDecoded.field, ``Gravity.TorusRecovery.Measured] do
+    if evolution.contains dep then throwError "Unexpected input {dep} to smooth existence"
   let physical := dependencies env ``Gravity.TorusDensity.hamiltonianAt {}
   for dep in [``Gravity.TorusCoordinates.metric, ``Gravity.TorusGradient.gradient,
       ``Gravity.HarmonicDensity.offset, ``Gravity.HarmonicDensity.density,
@@ -168,7 +352,8 @@ run_cmd do
     ``Gravity.Continuation.family, ``Gravity.Continuation.construct,
     ``Gravity.Continuation.nonsingular, ``Gravity.Continuation.stay,
     ``Gravity.Continuation.continueOn, ``Gravity.SpinExistence.localTime,
-    ``Gravity.SpinExistence.extend,
+    ``Gravity.SpinExistence.translate, ``Gravity.SpinExistence.glue,
+    ``Gravity.Slab.mem, ``Gravity.Slab.bound,
     ``Gravity.HamiltonLimit.hamilton, ``Gravity.LegendreFlow.derivative,
     ``Gravity.LegendreFlow.euler, ``Gravity.LegendreFlow.action,
     ``Gravity.SpinRealization.forSymbol, ``Gravity.SpinDecode.observables,
@@ -263,11 +448,270 @@ run_cmd do
     ``Gravity.TorusTaylor.neighbourhood, ``Gravity.TorusTaylor.remainder, ``Gravity.TorusTaylor.dominated,
     ``Gravity.TorusTaylor.absorb, ``Gravity.TorusStability.decomposeAt,
     ``Gravity.Continuation.familyWithRadii, ``Gravity.EinsteinLimit.ofTrajectories]
+  let symbol := [``Gravity.TorusFrozen.realization, ``Gravity.TorusPhysical.linearization,
+    ``Gravity.TorusPrincipal.hessian, ``Gravity.TorusPrincipal.transfer, ``Gravity.TorusPrincipal.principalSum,
+    ``Gravity.TorusPrincipal.cancel, ``Gravity.TorusPrincipal.lowerDerivative, ``Gravity.TorusFlux.parts,
+    ``Gravity.TorusFlux.slots, ``Gravity.TorusSymbol.assemble, ``Gravity.TorusSymbol.second,
+    ``Gravity.TorusSymbol.velocityDerivative, ``Gravity.TorusCharacteristics.cone,
+    ``Gravity.TorusCharacteristics.mixed, ``Gravity.TorusCharacteristics.spatial,
+    ``Gravity.HarmonicCone.timeSpace, ``Gravity.HarmonicCone.spaceSpace, ``Gravity.HarmonicCone.diagonal,
+    ``Gravity.TorusMaterial.mass, ``Gravity.TorusMaterial.onto, ``Gravity.TorusMaterial.test,
+    ``Gravity.TorusMultiplication.lift, ``Gravity.TorusSynthesis.onto,
+    ``Gravity.TorusCoercive.regular, ``Gravity.TorusCoercive.lower, ``Gravity.TorusElliptic.uniform,
+    ``Gravity.TorusElliptic.positive, ``Gravity.TorusElliptic.independent, ``Gravity.TorusElliptic.schur,
+    ``Gravity.TorusShift.transport, ``Gravity.TorusShift.synthesis, ``Gravity.TorusShift.character,
+    ``Gravity.TorusOrbit.multiplier, ``Gravity.TorusCommute.derivative, ``Gravity.TorusCommute.estimate,
+    ``Gravity.TorusWaveOrbit.fluxSmooth, ``Gravity.TorusWaveOrbit.metricSmooth, ``Gravity.TorusScale.scale]
   let proof := dependencies env frozen.name {}
   for dep in replaced do
     if proof.contains dep then throwError "Unexpected use of {dep} in {frozen.name}"
   for (root, expected) in [(``Gravity.TorusRealization.realization, common),
       (``Gravity.TorusFrozen.realization, reference ++ common.filter (fun n => !replaced.contains n)),
+      (``Gravity.TorusPhysical.realization, symbol),
+      (``Gravity.TorusSecond.realization, [``Gravity.TorusPhysical.realization,
+        ``Gravity.TorusSecond.differential, ``Gravity.TorusSecond.constitutive, ``Gravity.TorusLagrangian.momentum,
+        ``Gravity.TorusLagrangian.timeRow, ``Gravity.TorusLagrangian.speedLaw, ``Gravity.TorusLagrangian.eliminateLaw,
+        ``Gravity.TorusLagrangian.spaceRow, ``Gravity.TorusLagrangian.flowLaw, ``Gravity.TorusConstitutive.matchRows,
+        ``Gravity.TorusConstitutive.smoothRemainder, ``Gravity.TorusConstitutive.variation, ``Gravity.TorusRows.rule,
+        ``Gravity.TorusRows.difference, ``Gravity.TorusRows.conjugation, ``Gravity.TorusBessel.split,
+        ``Gravity.TorusBessel.conjugation, ``Gravity.TorusBessel.stepLaw, ``Gravity.TorusBessel.reconstruct,
+        ``Gravity.TorusJet.smoothDiff, ``Gravity.TorusGenerator.product, ``Gravity.TorusGenerator.derivative,
+        ``Gravity.TorusGenerator.integrate, ``Gravity.TorusGenerator.angle]),
+      (``Gravity.TorusVacuum.realization, [``Gravity.TorusFromData.readout,
+        ``Gravity.TorusVacuum.evolution, ``Gravity.TorusVacuum.equation,
+        ``Gravity.TorusVacuum.source, ``Gravity.TorusVacuum.starts, ``Gravity.TorusVacuum.adm]),
+      (``Gravity.TorusFromData.readout, [``Gravity.TorusTheorem.realization,
+        ``Gravity.TorusDecoded.identifies, ``Gravity.TorusRestricted.laws]),
+      (``Gravity.TorusTheorem.realization, [``Gravity.TorusEndToEnd.realization,
+        ``Gravity.TorusPointwise.equivalence,
+        ``Gravity.TorusSmoothLift.smooth, ``Gravity.TorusSmoothLift.derivative, ``Gravity.TorusSmoothLift.estimate,
+        ``Gravity.TorusSmoothFamily.quotient, ``Gravity.TorusSmoothFamily.near,
+        ``Gravity.TorusADMOpen.extend, ``Gravity.TorusADMOpen.near, ``Gravity.TorusADMOpen.agree, ``Gravity.TorusADMOpen.reconstruct,
+        ``Gravity.TorusSpatialOpen.stable,
+        ``Gravity.Slab.extend, ``Gravity.Slab.monotone, ``Gravity.Slab.mem,
+        ``Gravity.TorusDecoded.output, ``Gravity.TorusDecoded.identifies, ``Gravity.TorusDecoded.uniform,
+        ``Gravity.TorusRestricted.laws, ``Gravity.TorusRestricted.ricciEq, ``Gravity.TorusRestricted.divergenceEq, ``Gravity.TorusRestricted.jets, ``Gravity.TorusRestricted.partialEq, ``Gravity.TorusRestricted.temporal,
+        ``Gravity.SpinContinuum.construct,
+        ``Gravity.SpinSymbol.symbol, ``Gravity.SpinSymbol.extension, ``Gravity.SpinSymbol.column,
+        ``Gravity.SpinRealization.basis,
+        ``Gravity.Continuation.continueOn, ``Gravity.Continuation.stay,
+        ``Gravity.SpinExistence.translate, ``Gravity.SpinExistence.glue, ``Gravity.Slab.bound,
+        ``Gravity.TorusPreparation.start,
+        ``Gravity.TorusCopyRate.prepared, ``Gravity.TorusCopyRate.bound,
+        ``Gravity.TorusSobolevLimit.uniform,
+        ``Gravity.TorusRealizedGraph.useSetup, ``Gravity.TorusRealizedGraph.physical,
+        ``Gravity.TorusUniqueness.uniqueness,
+        ``Gravity.TorusPropagation.einstein,
+        ``Gravity.TorusADMConstraint.equivalence,
+        ``Gravity.TorusSpinCalibrated.calibration, ``Gravity.TorusSpinCalibrated.realize, ``Gravity.TorusSpinCalibrated.state,
+        ``Gravity.TorusSpinPauli.pauli, ``Gravity.TorusSpinPauli.linear,
+        ``Gravity.TorusSpinEncoder.near, ``Gravity.TorusSpinEncoder.localForm,
+        ``Gravity.TorusSpinAxes.axis, ``Gravity.TorusSpinAxes.rotate, ``Gravity.TorusSpinAxes.gram,
+        ``Gravity.TorusPolarized.orthonormal, ``Gravity.TorusPolarized.transverse, ``Gravity.TorusPolarized.tr, ``Gravity.TorusPolarized.symmetry,
+        ``Gravity.TorusScreen.negative, ``Gravity.TorusScreen.normal, ``Gravity.TorusScreen.orth,
+        ``Gravity.TorusSpinBasis.card, ``Gravity.TorusSpinBasis.unitary, ``Gravity.TorusSpinBasis.book,
+        ``Gravity.TorusSpinRow.orthonormal, ``Gravity.TorusSpinRow.pair,
+        ``Gravity.TorusSpinColumns.pair, ``Gravity.TorusSpinColumns.second, ``Gravity.TorusSpinColumns.split,
+        ``Gravity.SpinBasis.rotate,
+        ``Gravity.TorusSpinModes.ve, ``Gravity.TorusSpinModes.vv, ``Gravity.TorusSpinModes.ee,
+        ``Gravity.SpinRecord.xy, ``Gravity.SpinRecord.xx, ``Gravity.SpinRecord.yy,
+        ``Gravity.SpinMatch.equation, ``Gravity.SpinMatch.normalized, ``Gravity.SpinMatch.cross, ``Gravity.SpinMatch.edges, ``Gravity.SpinMatch.vertices,
+        ``Gravity.TorusSamples.dot, ``Gravity.TorusSamples.separates,
+        ``Gravity.TorusSampleEdges.dot, ``Gravity.TorusSampleEdges.eigen, ``Gravity.TorusSampleEdges.gradient,
+        ``Gravity.TorusIncidence.bounds,
+        ``Gravity.TorusCalibration.pair,
+        ``Gravity.SpinAtlas.build,
+        ``Gravity.SpinStretch.form,
+        ``Gravity.SpinCompact.calibrated, ``Gravity.SpinCompact.extension,
+        ``Gravity.SpinSwap.localSwap,
+        ``Gravity.SpinTwist.symplectic]),
+      (``Gravity.TorusEndToEnd.realization, [``Gravity.TorusCauchyLimit.realization,
+        ``Gravity.TorusCopyRate.bound, ``Gravity.TorusCopyRate.prepared,
+        ``Gravity.TorusSobolevLimit.uniform, ``Gravity.TorusSobolevLimit.large,
+        ``Gravity.TorusGraph.iso,
+        ``Gravity.GraphOneForm.canonical, ``Gravity.GraphOneForm.exactForm, ``Gravity.GraphOneForm.recover,
+        ``Gravity.GraphBerry.berry, ``Gravity.GraphBerry.imag, ``Gravity.GraphBerry.real, ``Gravity.GraphBerry.polar, ``Gravity.GraphBerry.osc,
+        ``Gravity.TorusEndToEnd.initialRead,
+        ``Gravity.TorusADMConstraint.equivalence, ``Gravity.TorusADMConstraint.point, ``Gravity.TorusADMConstraint.hamiltonian, ``Gravity.TorusADMConstraint.momentum,
+        ``Gravity.TorusCanonical.agrees, ``Gravity.TorusCanonical.kinetic, ``Gravity.TorusCanonical.lower, ``Gravity.TorusCanonical.sumDerivative, ``Gravity.TorusCanonical.covDerivative,
+        ``Gravity.TorusSpatialDerivative.dShape, ``Gravity.TorusSpatialDerivative.dInv, ``Gravity.TorusSpatialDerivative.compatible, ``Gravity.TorusSpatialDerivative.component,
+        ``Gravity.TorusGaussTrace.skew, ``Gravity.TorusGaussTrace.energy, ``Gravity.TorusGaussTrace.momentum,
+        ``Gravity.TorusSliceMatter.energy, ``Gravity.TorusSliceMatter.momentum, ``Gravity.TorusSliceMatter.square,
+        ``Gravity.TorusGauss.gauss, ``Gravity.TorusGauss.codazzi, ``Gravity.TorusGauss.rawSpace, ``Gravity.TorusGauss.rawTime,
+        ``Gravity.TorusInduced.project, ``Gravity.TorusInduced.extrinsic,
+        ``Gravity.TorusSliceDiff.regular, ``Gravity.TorusSliceDiff.lapse, ``Gravity.TorusSliceDiff.rate,
+        ``Gravity.TorusPreparation.start, ``Gravity.TorusPreparation.copies,
+        ``Gravity.TorusDynamical.realization,
+        ``Gravity.TorusConcrete.generated, ``Gravity.TorusConcrete.atlas,
+        ``Gravity.TorusLocalAtlas.identify, ``Gravity.TorusPhysical.linearization, ``Gravity.TorusFrozen.trajectories,
+        ``Gravity.TorusMeasurement.logical,
+        ``Gravity.SpinCopy.projectedEstimate, ``Gravity.SpinCopy.projectedLimit,
+        ``Gravity.TorusIdentification.coefficients,
+        ``Gravity.TorusPropagation.einstein, ``Gravity.TorusPropagation.propagate,
+        ``Gravity.TorusRealizedGraph.continuous, ``Gravity.TorusRealizedGraph.useSetup, ``Gravity.TorusRealizedGraph.regular, ``Gravity.TorusRealizedGraph.physical,
+        ``Gravity.TorusObservation.measured, ``Gravity.TorusObservation.phase,
+        ``Gravity.TorusPhysicalMomentum.site, ``Gravity.TorusPhysicalMomentum.derivative, ``Gravity.TorusPhysicalMomentum.covector, ``Gravity.TorusPhysicalMomentum.harmonic,
+        ``Gravity.TorusADMFlux.identify, ``Gravity.TorusADMFlux.action,
+        ``Gravity.TorusNormalTrace.fullPair, ``Gravity.TorusNormalTrace.total, ``Gravity.TorusNormalTrace.contract, ``Gravity.TorusNormalTrace.divergence,
+        ``Gravity.TorusShiftRate.derivative, ``Gravity.TorusShiftRate.equation,
+        ``Gravity.TorusTranslationForm.dual,
+        ``Gravity.TorusPointMomentum.point, ``Gravity.TorusPointMomentum.integral, ``Gravity.TorusPointMomentum.spatial,
+        ``Gravity.TorusEuler.momentumPair,
+        ``Gravity.TorusMetricVariation.differentiated,
+        ``Gravity.TorusInstrument.plan, ``Gravity.TorusInstrument.stencil, ``Gravity.TorusInstrument.configure,
+        ``Gravity.TorusSiteRead.smooth, ``Gravity.TorusSiteRead.joint,
+        ``Gravity.GraphApparatus.measure, ``Gravity.GraphApparatus.finite, ``Gravity.GraphApparatus.copies,
+        ``Gravity.GraphPacking.unit, ``Gravity.GraphPacking.perpendicular, ``Gravity.GraphPacking.smooth,
+        ``Gravity.GraphCutoff.rotation, ``Gravity.GraphCutoff.extend, ``Gravity.GraphCutoff.cutoff,
+        ``Gravity.GraphPeriodic.fine,
+        ``Gravity.GraphLimit.refineObservation,
+        ``Gravity.GraphProtocol.read, ``Gravity.GraphProtocol.canonicalPair,
+        ``Gravity.GraphInterference.interference,
+        ``Gravity.GraphStencil.make,
+        ``Gravity.GraphNetwork.fixed,
+        ``Gravity.GraphState.reduction,
+        ``Gravity.GraphHeat.full,
+        ``Gravity.GraphRank.rank, ``Gravity.GraphRank.recover, ``Gravity.GraphRank.canonical]),
+      (``Gravity.GraphStencil.make, [``Gravity.GraphDirections.margin, ``Gravity.GraphDirections.localWeights, ``Gravity.GraphDirections.correct, ``Gravity.GraphDirections.approx,
+        ``Gravity.GraphPatches.one, ``Gravity.GraphPatches.combine, ``Gravity.GraphPatches.cover, ``Gravity.GraphPatches.merge, ``Gravity.GraphPatches.separated,
+        ``Gravity.GraphStencil.regular, ``Gravity.GraphStencil.threshold]),
+      (``Gravity.GraphNetwork.fixed, [``Gravity.GraphProtocol.calibrate, ``Gravity.GraphProtocol.immersion,
+        ``Gravity.GraphNetwork.correct, ``Gravity.GraphNetwork.exactMoment, ``Gravity.GraphNetwork.outgoing, ``Gravity.GraphNetwork.smoothWeight,
+        ``Gravity.GraphSites.range]),
+      (``Gravity.GraphLimit.refineObservation, [``Gravity.GraphLimit.split, ``Gravity.GraphLimit.limit, ``Gravity.GraphLimit.identity, ``Gravity.GraphLimit.edge,
+        ``Gravity.GraphTest.difference, ``Gravity.GraphTest.tensor, ``Gravity.GraphTest.vanish,
+        ``Gravity.GraphNetwork.row,
+        ``Gravity.GraphPeriodic.refineGrid, ``Gravity.GraphPeriodic.neighbor,
+        ``Gravity.GraphProtocol.commutator,
+        ``Gravity.GraphState.reduction,
+        ``Gravity.GraphHeat.recovered,
+        ``Gravity.Information.graphForm]),
+      (``Gravity.GraphProtocol.calibrate, [``Gravity.GraphHeat.common, ``Gravity.GraphHeat.window, ``Gravity.GraphHeat.positive,
+        ``Gravity.GraphLog.regular, ``Gravity.GraphLog.left, ``Gravity.GraphLog.shiftExp,
+        ``Gravity.GraphState.marginal, ``Gravity.GraphState.total,
+        ``Gravity.GraphCoordinates.left, ``Gravity.GraphCoordinates.missing,
+        ``Gravity.GraphRank.rank, ``Gravity.GraphRank.scale,
+        ``Gravity.GraphProtocol.immersion]),
+      (``Gravity.GraphProtocol.read, [``Gravity.GraphState.reduction,
+        ``Gravity.GraphInterference.data, ``Gravity.GraphInterference.argument, ``Gravity.GraphInterference.inactive, ``Gravity.GraphInterference.interference, ``Gravity.GraphInterference.partialTrace,
+        ``Gravity.GraphRank.recover,
+        ``Gravity.GraphProtocol.immersion, ``Gravity.GraphProtocol.direct]),
+      (``Gravity.GraphProtocol.commutator, [``Gravity.GraphHeat.row, ``Gravity.GraphHeat.recovered,
+        ``Gravity.GraphState.reduction,
+        ``Gravity.Information.double, ``Gravity.Information.graphForm]),
+      (``Gravity.TorusCauchyLimit.realization, [``Gravity.TorusCauchyLimit.calibration,
+        ``Gravity.TorusEinsteinLimit.realization,
+        ``Gravity.TorusPreparation.start, ``Gravity.TorusPreparation.copies, ``Gravity.TorusPreparation.unique, ``Gravity.TorusPreparation.injective, ``Gravity.TorusPreparation.positionRead,
+        ``Gravity.TorusInitialSlice.harmonic, ``Gravity.TorusInitialSlice.constraints, ``Gravity.TorusInitialSlice.curvature, ``Gravity.TorusInitialSlice.derivative, ``Gravity.TorusInitialSlice.scalarGradient,
+        ``Gravity.TorusInitialSlice.temporal, ``Gravity.TorusInitialSlice.metricValue, ``Gravity.TorusInitialSlice.rawSpeed, ``Gravity.TorusInitialSlice.rawPosition,
+        ``Gravity.TorusCauchy.harmonic, ``Gravity.TorusCauchy.speedSym, ``Gravity.TorusCauchy.velocitySym,
+        ``Gravity.TorusGaugeData.harmonic, ``Gravity.TorusGaugeData.unique, ``Gravity.TorusGaugeData.change, ``Gravity.TorusGaugeData.lowerAdjust, ``Gravity.TorusGaugeData.identify,
+        ``Gravity.TorusSpatialConstraint.sufficient, ``Gravity.TorusSpatialConstraint.spatialProjection, ``Gravity.TorusSpatialConstraint.matterProjection,
+        ``Gravity.TorusSpatialConstraint.split, ``Gravity.TorusSpatialConstraint.trace, ``Gravity.TorusSpatialConstraint.projected, ``Gravity.TorusSpatialConstraint.normalProjection,
+        ``Gravity.TorusBianchi.ricciValue, ``Gravity.TorusBianchi.metricSkew,
+        ``Gravity.TorusSpacetime.original, ``Gravity.TorusSpacetime.first,
+        ``Gravity.TorusSynthesis.unique]),
+      (``Gravity.TorusEinsteinLimit.realization, [``Gravity.TorusFieldLimit.realization,
+        ``Gravity.TorusPropagation.einstein, ``Gravity.TorusPropagation.propagate, ``Gravity.TorusPropagation.initial, ``Gravity.TorusPropagation.spatial,
+        ``Gravity.TorusEinstein.initialTime, ``Gravity.TorusEinstein.temporalTrace, ``Gravity.TorusEinstein.temporalProjection, ``Gravity.TorusEinstein.reduced,
+        ``Gravity.TorusEinstein.constrained, ``Gravity.TorusEinstein.difference, ``Gravity.TorusEinstein.reverseZero,
+        ``Gravity.TorusUniqueness.uniqueness, ``Gravity.TorusUniqueness.estimate, ``Gravity.TorusUniqueness.zero, ``Gravity.TorusUniqueness.regular,
+        ``Gravity.TorusEnergyBound.bound, ``Gravity.TorusEnergyBound.continuous, ``Gravity.TorusEnergyBound.positive,
+        ``Gravity.TorusEnergyScale.sourceScale, ``Gravity.TorusEnergyScale.energyScale,
+        ``Gravity.TorusPositive.positive, ``Gravity.TorusPositive.decomposition, ``Gravity.TorusPositive.schur, ``Gravity.TorusPositive.factor,
+        ``Gravity.TorusEnergyCurrent.balance, ``Gravity.TorusEnergyCurrent.derivative,
+        ``Gravity.TorusCarrier.cancel, ``Gravity.TorusCarrier.normDerivative, ``Gravity.TorusCarrier.wave,
+        ``Gravity.TorusIntegral.conservation, ``Gravity.TorusIntegral.time, ``Gravity.TorusIntegral.space,
+        ``Gravity.TorusUniform.At.diff, ``Gravity.TorusUniform.coefficient, ``Gravity.TorusUniform.clock, ``Gravity.TorusUniform.m, ``Gravity.TorusUniform.dm,
+        ``Gravity.SpinDynamics.both,
+        ``Gravity.TorusConstraintWave.interior, ``Gravity.TorusConstraintWave.propagation, ``Gravity.TorusConstraintWave.linear, ``Gravity.TorusConstraintWave.localize,
+        ``Gravity.TorusStressBalance.gaugeBalance, ``Gravity.TorusStressBalance.scalar, ``Gravity.TorusStressBalance.lower, ``Gravity.TorusStressBalance.split, ``Gravity.TorusStressBalance.subtract,
+        ``Gravity.TorusBalance.wave, ``Gravity.TorusBalance.geometric, ``Gravity.TorusBalance.gauge, ``Gravity.TorusBalance.mixed, ``Gravity.TorusBalance.expand,
+        ``Gravity.TorusBianchi.identity, ``Gravity.TorusBianchi.ricciDerivative, ``Gravity.TorusBianchi.ricciValue, ``Gravity.TorusBianchi.contraction,
+        ``Gravity.TorusBianchi.covariantSkew, ``Gravity.TorusBianchi.curvatureSkew, ``Gravity.TorusBianchi.compatible,
+        ``Gravity.TorusContraction.cyclic, ``Gravity.TorusContraction.leftCovariant, ``Gravity.TorusContraction.rightCovariant,
+        ``Gravity.TorusContraction.skewZero, ``Gravity.TorusContraction.product, ``Gravity.TorusContraction.productRight,
+        ``Gravity.TorusCurvature.cyclic, ``Gravity.TorusCurvature.skew, ``Gravity.TorusCurvature.exteriorSkew, ``Gravity.TorusCurvature.densitySkew,
+        ``Gravity.TorusCoordinateField.densityDiff, ``Gravity.TorusCoordinateField.scalarDiff,
+        ``Gravity.TorusRicci.symmetric]),
+      (``Gravity.TorusFieldLimit.realization, [``Gravity.TorusRecovery.realization,
+        ``Gravity.TorusFieldLimit.derive,
+        ``Gravity.TorusCurrent.equation, ``Gravity.TorusCurrent.value, ``Gravity.TorusCurrent.flux, ``Gravity.TorusCurrent.source, ``Gravity.TorusCurrent.raised, ``Gravity.TorusCurrent.constant,
+        ``Gravity.TorusReduced.reduced, ``Gravity.TorusReduced.residual, ``Gravity.TorusReduced.slot,
+        ``Gravity.TorusRicci.symmetric, ``Gravity.TorusRicci.traceSym, ``Gravity.TorusRicci.logDerivative, ``Gravity.TorusRicci.derivative,
+        ``Gravity.TorusMetricFlux.entries, ``Gravity.TorusMetricFlux.read, ``Gravity.TorusMetricFlux.arbitrary, ``Gravity.TorusMetricFlux.cancel, ``Gravity.TorusMetricFlux.fluxDiff, ``Gravity.TorusMetricFlux.alongFlux,
+        ``Gravity.TorusCoordinateField.directionDiff, ``Gravity.TorusCoordinateField.metricDiff, ``Gravity.TorusCoordinateField.fieldDiff,
+        ``Gravity.TorusPartial.commute, ``Gravity.TorusPartial.translated, ``Gravity.TorusPartial.along,
+        ``Gravity.TorusMetricVariation.derivative, ``Gravity.TorusMetricVariation.undifferentiated, ``Gravity.TorusMetricVariation.differentiated,
+        ``Gravity.TorusMetricVariation.swap, ``Gravity.TorusMetricVariation.rateLine, ``Gravity.TorusMetricVariation.densityLine,
+        ``Gravity.TorusJetCoefficients.value, ``Gravity.TorusJetCoefficients.temporal, ``Gravity.TorusJetCoefficients.spatial,
+        ``Gravity.TorusEnvelope.remainder, ``Gravity.TorusEnvelope.product,
+        ``Gravity.TorusJetDensity.split, ``Gravity.TorusJetDensity.identify, ``Gravity.TorusJetDensity.norm, ``Gravity.TorusJetDensity.scaled, ``Gravity.TorusJetDensity.value, ``Gravity.TorusJetDensity.tensor, ``Gravity.TorusJetDensity.field,
+        ``Gravity.TorusFrameDensity.basis, ``Gravity.TorusFrameDensity.density, ``Gravity.TorusFrameDensity.gauge, ``Gravity.TorusFrameDensity.scalar, ``Gravity.TorusFrameDensity.first,
+        ``Gravity.TorusBasis.connection, ``Gravity.TorusBasis.transformed, ``Gravity.TorusBasis.unique, ``Gravity.TorusBasis.quadratic, ``Gravity.TorusBasis.norm, ``Gravity.TorusBasis.scalar,
+        ``Gravity.TorusPalatini.stationary, ``Gravity.TorusPalatini.stationaryGauge, ``Gravity.TorusPalatini.compatiblePair,
+        ``Gravity.TorusPalatini.leg, ``Gravity.TorusPalatini.other, ``Gravity.TorusPalatini.lowerTrace,
+        ``Gravity.TorusConnection.lift, ``Gravity.TorusConnection.gauge, ``Gravity.TorusConnection.contractedDerivative, ``Gravity.TorusConnection.derivative, ``Gravity.TorusConnection.trace, ``Gravity.TorusConnection.compatible,
+        ``Gravity.TorusDensitized.onto, ``Gravity.TorusDensitized.involution, ``Gravity.TorusDensitized.variation, ``Gravity.TorusDensitized.volumeDerivative, ``Gravity.TorusDensitized.jacobi,
+        ``Gravity.NormalVariation.jacobi]),
+      (``Gravity.TorusRecovery.realization, [``Gravity.TorusDynamical.realization,
+        ``Gravity.TorusRecovery.read, ``Gravity.TorusRecovery.identify, ``Gravity.TorusRecovery.determine, ``Gravity.TorusRecovery.reconstruct, ``Gravity.TorusRecovery.regular,
+        ``Gravity.TorusPulse.measured, ``Gravity.TorusPulse.stay,
+        ``Gravity.TorusHamiltonian.energyDifference, ``Gravity.TorusHamiltonian.integrated, ``Gravity.TorusHamiltonian.fixedMetric,
+        ``Gravity.TorusProfiles.pure, ``Gravity.TorusProfiles.liftPosition, ``Gravity.TorusProfiles.liftGradient,
+        ``Gravity.TorusDisplacement.central, ``Gravity.TorusDisplacement.unchanged, ``Gravity.TorusDisplacement.dualScalar, ``Gravity.TorusDisplacement.metric,
+        ``Gravity.TorusScalarEnergy.value, ``Gravity.TorusScalarEnergy.spaceValue, ``Gravity.TorusScalarEnergy.timeValue, ``Gravity.TorusScalarEnergy.central,
+        ``Gravity.TorusMatter.split, ``Gravity.TorusMatter.gravitational, ``Gravity.TorusMatter.offsetValue,
+        ``Gravity.TorusIdentification.coefficients, ``Gravity.TorusIdentification.matrix, ``Gravity.TorusIdentification.localize, ``Gravity.TorusIdentification.product, ``Gravity.TorusIdentification.shifts, ``Gravity.TorusIdentification.time,
+        ``Gravity.TorusCharacters.coordinate, ``Gravity.TorusCharacters.separate,
+        ``Gravity.TorusPolarization.bilinear,
+        ``Gravity.ScalarProbe.reconstruct,
+        ``Gravity.TorusADM.spatial, ``Gravity.TorusADM.shift, ``Gravity.TorusADM.lapse, ``Gravity.TorusADM.domain, ``Gravity.TorusADM.volume, ``Gravity.TorusADM.normalValue,
+        ``Gravity.TorusSlice.normal,
+        ``Gravity.PulseLimit.tests,
+        ``Gravity.SpinPulse.displaced]),
+      (``Gravity.TorusDynamical.realization, [``Gravity.TorusDynamical.device, ``Gravity.SpinContinuum.construct,
+        ``Gravity.TorusDynamical.fixed, ``Gravity.SpinContinuum.compare, ``Gravity.TorusDynamical.paths,
+        ``Gravity.TorusDynamical.result, ``Gravity.TorusOrders.joint, ``Gravity.TorusDecode.joint,
+        ``Gravity.TorusMeasurement.logical, ``Gravity.TorusFrozen.trajectories, ``Gravity.TorusPhysical.linearization,
+        ``Gravity.TorusSecond.differential, ``Gravity.TorusLocalAtlas.identify, ``Gravity.TorusConcrete.atlas,
+        ``Gravity.TorusWeakForm.weak, ``Gravity.TorusWeakForm.byParts, ``Gravity.TorusWeakForm.invariant,
+        ``Gravity.TorusFirstVariation.pointwise, ``Gravity.TorusFirstVariation.smoothJet,
+        ``Gravity.TorusEuler.reference, ``Gravity.TorusEuler.hamilton, ``Gravity.TorusEuler.canonicalLaw,
+        ``Gravity.TorusEuler.firstVariation, ``Gravity.TorusEuler.momentumPair, ``Gravity.TorusMomentumPath.reference,
+        ``Gravity.TorusMomentumPath.smooth, ``Gravity.TorusMomentumPath.shift, ``Gravity.TorusMomentumPath.fields,
+        ``Gravity.TorusSpacetime.sampleValue, ``Gravity.TorusSpacetime.original,
+        ``Gravity.TorusSpacetime.gradientValue, ``Gravity.TorusRegularPath.bounded,
+        ``Gravity.TorusRegularPath.liftDown, ``Gravity.TorusRegularPath.spatial,
+        ``Gravity.TorusRegularPath.temporal, ``Gravity.TorusRegularPath.translated]),
+      (``Gravity.TorusConcrete.realization, [``Gravity.TorusLocalAtlas.realization,
+        ``Gravity.TorusConcrete.atlas, ``Gravity.TorusConcrete.openRegion, ``Gravity.TorusConcrete.generated,
+        ``Gravity.TorusTetrad.regular, ``Gravity.TorusTetrad.pivot, ``Gravity.TorusOrthogonal.frameLaw,
+        ``Gravity.TorusOrthogonal.coordinates, ``Gravity.TorusOrthogonal.inverse,
+        ``Gravity.TorusPivot.normalize, ``Gravity.TorusPivot.preserve, ``Gravity.TorusPivot.timeColumn,
+        ``Gravity.TorusCoefficients.representation, ``Gravity.TorusCoefficients.surjective,
+        ``Gravity.TorusCoefficients.smooth, ``Gravity.TorusCoefficients.blockSmooth,
+        ``Gravity.TorusCoefficients.blockValue, ``Gravity.TorusCoefficients.static,
+        ``Gravity.TorusCoefficients.kinetic, ``Gravity.TorusCoefficients.mixed,
+        ``Gravity.TorusCovectors.kinetic, ``Gravity.TorusCovectors.mixed, ``Gravity.TorusCovectors.testPair,
+        ``Gravity.TorusResponse.onto, ``Gravity.TorusResponse.existsMap, ``Gravity.TorusEncoding.acts,
+        ``Gravity.TorusChain.raiseOrder, ``Gravity.TorusChain.chain, ``Gravity.TorusChain.shift,
+        ``Gravity.TorusProduct.existsProduct, ``Gravity.TorusProduct.step,
+        ``Gravity.TorusProduct.leibniz, ``Gravity.TorusProduct.recover]),
+      (``Gravity.TorusLocalAtlas.realization, [``Gravity.TorusSecond.realization,
+        ``Gravity.TorusLocalAtlas.frames, ``Gravity.TorusLocalAtlas.coefficients,
+        ``Gravity.TorusLocalAtlas.identify, ``Gravity.TorusFamilies.density,
+        ``Gravity.TorusFamilies.entries, ``Gravity.TorusFamilies.elements, ``Gravity.TorusFamilies.regular,
+        ``Gravity.TorusComposition.smooth, ``Gravity.TorusComposition.finite, ``Gravity.TorusComposition.estimate,
+        ``Gravity.TorusComposition.derivative, ``Gravity.TorusSmoothDensity.density, ``Gravity.TorusSmoothDensity.volume,
+        ``Gravity.TorusSmoothDensity.hessian, ``Gravity.TorusSmoothDensity.directionSmooth,
+        ``Gravity.TorusDensityHessian.represents, ``Gravity.TorusDensityHessian.fits, ``Gravity.TorusBlocks.full,
+        ``Gravity.TorusBlocks.integral, ``Gravity.TorusBlocks.assembled, ``Gravity.TorusPointHessian.derivativeBlock,
+        ``Gravity.TorusPointHessian.first, ``Gravity.TorusPointHessian.second, ``Gravity.TorusLocal.integral,
+        ``Gravity.TorusDifferentiation.actionHessian, ``Gravity.TorusDifferentiation.second,
+        ``Gravity.TorusDifferentiation.derivative, ``Gravity.TorusDifferentiation.line,
+        ``Gravity.TorusLocal.jetRead, ``Gravity.TorusContinuous.synthesize, ``Gravity.TorusContinuous.bound,
+        ``Gravity.TorusSummability.absolute, ``Gravity.TorusSummability.majorant]),
       (``Gravity.TorusMeasurement.logical, measurement),
       (``Gravity.TorusStability.realization, spatial ++ torus ++ synthesis),
       (``Gravity.TorusLimit.conditional, torus ++ synthesis),
@@ -299,6 +743,7 @@ run_cmd do
       (``Gravity.SpinExtension.hamiltonian, flow),
       (``Gravity.SpinLimit.observable, limit),
       (``Gravity.SpinExistence.realization, copy ++ [``Gravity.SpinExistence.existsRow,
+        ``Gravity.SpinExistence.extend, ``Gravity.SpinExistence.translate, ``Gravity.SpinExistence.glue,
         ``Gravity.SpinExistence.unique, ``Gravity.SpinCopy.ehrenfest]),
       (``Gravity.SpinStandard.realization, copy ++ [``Gravity.SpinStandard.regular,
         ``Gravity.SpinChart.canonical, ``Gravity.SpinChart.testDerivative,
@@ -328,5 +773,5 @@ run_cmd do
     let used := dependencies env root {}
     for dep in expected do
       unless used.contains dep do
-        throwError "{root} no longer references {dep} through its proof"
-    logInfo m!"Checked {expected.length} proof dependencies for {root}."
+        logError m!"{root} no longer references {dep} through its proof"
+    logInfo m!"Inspected {expected.length} proof dependencies for {root}."

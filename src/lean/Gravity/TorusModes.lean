@@ -45,7 +45,6 @@ theorem finite (m : ℕ) : (low m).Finite := by
 instance modesFinite (m : ℕ) : Fintype (low m) := (finite m).fintype
 
 abbrev Modes (m : ℕ) := Row (low m)
-abbrev Sites (m : ℕ) := Option (low m)
 
 def multiplier (c : Label → ℝ) (hc : ∀ j, |c j| ≤ 1) : H →L[ℝ] H :=
   let f (x : H) : H :=

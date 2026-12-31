@@ -15,8 +15,8 @@ variable {ι σ V : Type} [Fintype ι] [Fintype σ] [NormedAddCommGroup V] [Norm
 def SmoothNear (K : Set V) (H : V → ℝ) :=
   ∀ x ∈ K, ∀ᶠ z in 𝓝 x, ContDiffAt ℝ ∞ H z
 
-def Trajectory (K : Set V) (H : V → ℝ) (Z : ℝ → V) (T : ℝ) :=
-  ∀ t, |t| ≤ T → Z t ∈ K ∧ ∃ v, HasDerivAt Z v t ∧
+def Trajectory (K : Set V) (H : V → ℝ) (Z : ℝ → V) (T : Slab) :=
+  ∀ t, t ∈ T.closed → Z t ∈ K ∧ ∃ v, HasDerivAt Z v t ∧
     ∀ w, C.form v w = fderiv ℝ H (Z t) w
 
 def experiment (o : ι → Op (Row σ)) (J : ℕ) (f g : Test ι)
@@ -42,24 +42,24 @@ theorem forSymbol [Nonempty σ] {o : ι → Op (Row σ)} (ho : ∀ a, IsSelfAdjo
       (∀ J : ℕ, IsSelfAdjoint ((J : ℝ) • quantize (average o (n*J)) f)) ∧
       ∀ G : V → ℝ, SmoothNear K G → ∃ g : Test ι,
         (∀ J : ℕ, IsSelfAdjoint (quantize (average o (n*J)) g)) ∧
-        ∀ T : ℝ, ∀ ε : ℝ, 0 < ε → ∀ᶠ J : ℕ in atTop,
-          ∀ Z, Trajectory C K H Z T → ∀ t, |t| ≤ T → experiment C o J f g Z G t < ε := by
+        ∀ T : Slab, ∀ ε : ℝ, 0 < ε → ∀ᶠ J : ℕ in atTop,
+          ∀ Z, Trajectory C K H Z T → ∀ t, t ∈ T.closed → experiment C o J f g Z G t < ε := by
   obtain ⟨c, law⟩ := SpinExistence.constants ho span
   refine ⟨fun J => IsSelfAdjoint.smul (show IsSelfAdjoint (J : ℝ) from star_trivial _)
     (SpinFourier.hermitian (SpinRows.hermitian ho _) f hf), fun G hG => ?_⟩
-  obtain ⟨g, hg, out⟩ := SpinSymbol.symbol C span hΨ hk regular hG
+  obtain ⟨g, hg, _, out⟩ := SpinSymbol.symbol C span hΨ hk regular hG
   refine ⟨g, fun J => SpinFourier.hermitian (SpinRows.hermitian ho _) g hg, fun T ε hε => ?_⟩
   let L := ∑ a, ‖o a‖
   have hl : 0 ≤ L := Finset.sum_nonneg fun _ _ => norm_nonneg _
   have op (a : ι) : ‖o a‖ ≤ L := Finset.single_le_sum (fun i _ => norm_nonneg (o i))
     (Finset.mem_univ a)
-  have r := SpinLimit.rateLimit (readCost g * (2*L)) (driftCost f (scaled n c) L) T
+  have r := SpinLimit.rateLimit (readCost g * (2*L)) (driftCost f (scaled n c) L) T.radius
   have step := tendsto_atTop_mono (f := id) (g := fun J : ℕ => n*J)
     (fun j => Nat.le_mul_of_pos_left j hn) tendsto_id
   filter_upwards [eventually_gt_atTop 0, (r.comp step).eventually (gt_mem_nhds hε)]
     with J hj hJ
   intro Z path t ht
-  have ode (s : ℝ) (hs : |s| ≤ T) (a : ι) :
+  have ode (s : ℝ) (hs : s ∈ T.closed) (a : ι) :
       HasDerivAt (fun u => coordinates o (row C (Z u)) a)
         (field f (scaled n c) (coordinates o (row C (Z s))) a) s := by
     obtain ⟨mem, v, dz, ham⟩ := path s hs
@@ -81,19 +81,19 @@ theorem fixed [Nonempty σ] {o : ι → Op (Row σ)} (ho : ∀ a, IsSelfAdjoint 
       (∀ J : ℕ, IsSelfAdjoint ((J : ℝ) • quantize (average o (n*J)) f)) ∧
       ∀ G : V → ℝ, SmoothNear K G → ∃ g : Test ι,
         (∀ J : ℕ, IsSelfAdjoint (quantize (average o (n*J)) g)) ∧
-        ∀ T : ℝ, ∀ ε : ℝ, 0 < ε → ∀ᶠ J : ℕ in atTop,
-          ∀ Z, Trajectory C K H Z T → ∀ t, |t| ≤ T → experiment C o J f g Z G t < ε := by
-  obtain ⟨f, hf, rep⟩ := SpinSymbol.symbol C span hΨ hk regular smooth
+        ∀ T : Slab, ∀ ε : ℝ, 0 < ε → ∀ᶠ J : ℕ in atTop,
+          ∀ Z, Trajectory C K H Z T → ∀ t, t ∈ T.closed → experiment C o J f g Z G t < ε := by
+  obtain ⟨f, hf, _, rep⟩ := SpinSymbol.symbol C span hΨ hk regular smooth
   exact ⟨f, rep, forSymbol C ho span hn hΨ hk regular smooth f hf rep⟩
 
 /-- A real basis of the Hermitian operators supplies the row observables. -/
 theorem basis (σ : Type) [Fintype σ] :
-    ∃ m : ℕ, ∃ o : Fin m → Op (Row σ), (∀ i, IsSelfAdjoint (o i)) ∧
+    ∃ m : ℕ, ∃ o : Fin m → Op (Row σ), (∀ i, IsSelfAdjoint (o i)) ∧ LinearIndependent ℝ o ∧
       ∀ A : Op (Row σ), IsSelfAdjoint A → A ∈ Submodule.span ℝ (range o) := by
   let S := selfAdjoint.submodule ℝ (Op (Row σ))
   let : FiniteDimensional ℝ (Op (Row σ)) := FiniteDimensional.trans ℝ ℂ _
   let b := Module.finBasis ℝ S
-  refine ⟨_, fun i => S.subtype (b i), fun i => (b i).property, fun A hA => ?_⟩
+  refine ⟨_, fun i => S.subtype (b i), fun i => (b i).property, b.linearIndependent.map' S.subtype (Submodule.ker_subtype S), fun A hA => ?_⟩
   let a : S := ⟨A, hA⟩
   apply (Submodule.mem_span_range_iff_exists_fun ℝ).mpr
   refine ⟨fun i => b.repr a i, ?_⟩

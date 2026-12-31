@@ -17,8 +17,8 @@ def Observables (D : Device C K H) :=
   (∀ J : ℕ, IsSelfAdjoint ((J : ℝ) • quantize (average D.o (n*J)) D.f)) ∧
   ∀ G : V → ℝ, SmoothNear K G → ∃ g : Test (Fin D.m),
     (∀ J : ℕ, IsSelfAdjoint (quantize (average D.o (n*J)) g)) ∧
-    ∀ T : ℝ, ∀ ε : ℝ, 0 < ε → ∀ᶠ J : ℕ in atTop, ∀ Z, Trajectory C K H Z T →
-      ∀ t, |t| ≤ T → experiment C D.o J D.f g Z G t < ε
+    ∀ T : Slab, ∀ ε : ℝ, 0 < ε → ∀ᶠ J : ℕ in atTop, ∀ Z, Trajectory C K H Z T →
+      ∀ t, t ∈ T.closed → experiment C D.o J D.f g Z G t < ε
 
 theorem observables (D : Device C K H) (hn : 0 < n) (hΨ : ContDiff ℝ ∞ C.Ψ)
     (hk : IsCompact K) (regular : ∀ x ∈ K, ‖encode C x‖ < 1)
@@ -40,14 +40,14 @@ def decode (D : Device C K H) (J : ℕ) (x : V) (t : ℝ) : V :=
   ∑ i, read D J x t (b.coord i).toContinuousLinearMap • b i
 
 theorem readError (D : Device C K H)
-    (regular : ∀ x ∈ K, ‖encode C x‖ < 1) {T : ℝ} {Z : ℝ → V}
-    (path : Trajectory C K H Z T) (J : ℕ) (A : V →L[ℝ] ℝ) {t : ℝ} (ht : |t| ≤ T) :
+    (regular : ∀ x ∈ K, ‖encode C x‖ < 1) {T : Slab} {Z : ℝ → V}
+    (path : Trajectory C K H Z T) (J : ℕ) (A : V →L[ℝ] ℝ) {t : ℝ} (_ht : t ∈ T.closed) :
     |read D J (Z 0) t A - A (Z t)| ≤ discrepancy D J Z A (A (Z t)) t := by
   let ψ := state D.o n J D.f (row C (Z 0)) t
   let B := quantize (average D.o (n*J)) (D.test A)
   have unit : ‖ψ‖ = 1 := (isometry
     (generatorSkew (SpinRows.hermitian D.ho _) D.f D.hf _) _ _).trans
-      (normalized (chartUnit C (regular _ (path 0 (by rw [abs_zero]; exact (abs_nonneg _).trans ht)).1)) _)
+      (normalized (chartUnit C (regular _ (path 0 T.zero).1)) _)
   have eq : read D J (Z 0) t A - A (Z t) = ⟪ψ, B ψ - (A (Z t) : ℂ) • ψ⟫.re := by
     rw [inner_sub_right, inner_smul_right, inner_self_eq_norm_sq_to_K, unit]
     simp [read,expect,B,ψ]
@@ -58,9 +58,9 @@ theorem readError (D : Device C K H)
 
 theorem coordinate (D : Device C K H) (hn : 0 < n)
     (regular : ∀ x ∈ K, ‖encode C x‖ < 1) (smooth : SmoothNear K H)
-    {T : ℝ} {Z : ℝ → V} (path : Trajectory C K H Z T) (L : V →L[ℝ] ℝ)
+    {T : Slab} {Z : ℝ → V} (path : Trajectory C K H Z T) (L : V →L[ℝ] ℝ)
     {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ J : ℕ in atTop, ∀ t, |t| ≤ T → |read D J (Z 0) t L - L (Z t)| < ε := by
+    ∀ᶠ J : ℕ in atTop, ∀ t, t ∈ T.closed → |read D J (Z 0) t L - L (Z t)| < ε := by
   filter_upwards [compare D hn regular smooth path L hε] with J hJ
   intro t ht
   have e := hJ t ht (L (Z t))
@@ -69,9 +69,9 @@ theorem coordinate (D : Device C K H) (hn : 0 < n)
 
 theorem reconstruct (D : Device C K H) (hn : 0 < n)
     (regular : ∀ x ∈ K, ‖encode C x‖ < 1) (smooth : SmoothNear K H)
-    {T : ℝ} {Z : ℝ → V} (path : Trajectory C K H Z T) (I : V →L[ℝ] E)
+    {T : Slab} {Z : ℝ → V} (path : Trajectory C K H Z T) (I : V →L[ℝ] E)
     {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ J : ℕ in atTop, ∀ t, |t| ≤ T → ‖I (decode D J (Z 0) t) - I (Z t)‖ < ε := by
+    ∀ᶠ J : ℕ in atTop, ∀ t, t ∈ T.closed → ‖I (decode D J (Z 0) t) - I (Z t)‖ < ε := by
   let _ := finite C
   let b := Module.finBasis ℝ V
   let L := fun i => (b.coord i).toContinuousLinearMap

@@ -57,7 +57,7 @@ def Tests (t : ℝ) (x : E) :=
     (∀ r : ℝ, |r| ≤ |s| → ContinuousAt (energy L) (x + r • v)) →
     Tendsto (second S D Z d t s) order (𝓝 (difference (energy L) x v s))
 
-theorem tests {T t : ℝ} {x : E} (ht : |t| ≤ T)
+theorem tests {T : Slab} {t : ℝ} {x : E} (ht : t ∈ T.closed)
     (traj : ∀ᶠ m : ℕ in atTop, Trajectory (S.C m) (S.K m) (restricted S m) (Z m) T)
     (close : Tendsto (fun m => S.embed m (Z m t)) atTop (𝓝 x)) :
     Tests S D Z t x := by

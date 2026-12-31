@@ -62,7 +62,7 @@ theorem metricParts (B : ℝ) (z : Jet) (d φ l : ℝ) (i j : Index) (D R : ℝ 
 
 open TimeTest Realization Set
 
-structure Coefficients (z : ℝ → Patch → Jet) (d : ℝ → Patch → ℝ) (T : ℝ) : Prop where
+structure Coefficients (z : ℝ → Patch → Jet) (d : ℝ → Patch → ℝ) (T : Slab) : Prop where
   positive : ∀ t ∈ interiorTime T, ∀ x, 0 < d t x
   smooth : ContinuousOn d.uncurry (interiorTime T ×ˢ univ)
   h : ∀ i j, ContinuousOn (fun y : ℝ × Patch => (z y.1 y.2).H i j) (interiorTime T ×ˢ univ)
@@ -75,7 +75,7 @@ structure Coefficients (z : ℝ → Patch → Jet) (d : ℝ → Patch → ℝ) (
 def coeff (B : ℝ) (z : ℝ → Patch → Jet) (d : ℝ → Patch → ℝ)
     (a : Component) (t : ℝ) (x : Patch) := volumeFactor (d t x) * GaugeVariation.residual B (z t x) a
 
-variable {z : ℝ → Patch → Jet} {d : ℝ → Patch → ℝ} {T : ℝ}
+variable {z : ℝ → Patch → Jet} {d : ℝ → Patch → ℝ} {T : Slab}
 
 theorem continuous (reg : Coefficients z d T) (B : ℝ) (a : Component) :
     ContinuousOn (coeff B z d a).uncurry (interiorTime T ×ˢ univ) := by
@@ -95,7 +95,7 @@ theorem continuous (reg : Coefficients z d T) (B : ℝ) (a : Component) :
     fun_prop
 
 theorem slice (reg : Coefficients z d T) (B : ℝ) (a : Component) {t : ℝ}
-    (ht : |t| < T) : Continuous (coeff B z d a t) :=
+    (ht : t ∈ T.core) : Continuous (coeff B z d a t) :=
   (continuous reg B a).comp_continuous (continuous_const.prodMk continuous_id)
     (fun _ => ⟨ht,mem_univ _⟩)
 
@@ -126,8 +126,8 @@ variable {E Q P W : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- Kinematics and regularity of the paths used to test a density. No
 momentum evolution equation is part of this condition. -/
-def Admissible (L : Model E Q P W) (region : Set E) (U V : ℝ → E) (T : ℝ) :=
-  ContinuousOn V (interiorTime T) ∧ ∀ t, |t| < T → U t ∈ region ∧
+def Admissible (L : Model E Q P W) (region : Set E) (U V : ℝ → E) (T : Slab) :=
+  ContinuousOn V (interiorTime T) ∧ ∀ t, t ∈ T.core → U t ∈ region ∧
     HasDerivAt U (V t) t ∧ L.incl (L.position (V t)) = L.velocity (U t)
 
 /-- The same lifts and fields are used on every compatible path.
@@ -170,7 +170,7 @@ variable {L : Model E Q P W} {B g : ℝ} (F : Input L B) {U V : ℝ → E}
 def path (U V : ℝ → E) (t : ℝ) := F.jet (U t) (V t)
 
 theorem first (stat : Stationary L U V T) (ad : Admissible L F.region U V T)
-    {t : ℝ} (ht : |t| < T) (k : Component)
+    {t : ℝ} (ht : t ∈ T.core) (k : Component)
     (φ : Patch → ℝ) (h : ContDiff ℝ ∞ φ) (hc : HasCompactSupport φ) :
     (∫ x, φ x * coeff B (path F U V) (fun s => F.det (U s)) k t x) = 0 := by
   have reg := F.regular U V T ad
@@ -192,7 +192,7 @@ theorem first (stat : Stationary L U V T) (ad : Admissible L F.region U V T)
       (NormalVariation.detDerivative _ _ _ _) (NormalVariation.derivative (C s x) _ _ _)
 
 theorem equations (unit : 2*B*g^2 = 1) (stat : Stationary L U V T)
-    (ad : Admissible L F.region U V T) (t : ℝ) (ht : |t| < T) (x : Patch) :
+    (ad : Admissible L F.region U V T) (t : ℝ) (ht : t ∈ T.core) (x : Patch) :
     metric g (path F U V t x) ∧ tr (path F U V t x).H = 0 := by
   have reg := F.regular U V T ad
   exact localized (path F U V t) (fun x => volumeFactor (F.det (U t) x)) unit

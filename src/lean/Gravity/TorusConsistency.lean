@@ -7,6 +7,7 @@ a separate, resolution-independent estimate. -/
 noncomputable section
 @[expose] public section
 namespace Gravity.TorusConsistency
+variable {profile : TorusScheme.Profile} [TorusScheme.Coding profile]
 open Filter Set TorusModes TorusEmbedding TorusScheme TorusLegendre TorusGradient
 open TorusStability TorusTail TorusEquation Realization LegendreFlow
 open scoped Topology ContDiff ComplexInnerProductSpace
@@ -98,11 +99,12 @@ theorem compare {m : ℕ} {x v : Phase} (reg : project s m x ∈ domain (system 
       cost s m ^ 2 * ‖dH s C (TorusModes.filter m x) - dH s C x‖ := by
   let z := project s m x
   have mem : z ∈ domain (system s C) s m := reg
-  obtain ⟨J,solve⟩ := Continuation.solve (chart m) (embed s m) (symplectic s)
+  obtain ⟨J,solve⟩ := Continuation.solve
+    (SpinStandard.chart (κ := low m) (rowPos m)) (embed s m) (symplectic s)
     (fun u w => (form _ _ _ _).symm)
   let L := system s C
   let u := J (fderiv ℝ (energy L ∘ filtered s m) z)
-  have ham : ∀ w, (chart m).form u w = fderiv ℝ (energy L ∘ filtered s m) z w := solve _
+  have ham : ∀ w, (inner ℂ u w).im = fderiv ℝ (energy L ∘ filtered s m) z w := solve _
   have equal : embed s m u = rhs s C m x := by
     rw [equation s (velocity C) (action s C) mem ham]
     simp only [rhs,drift,z,partialSum,absorption]
@@ -164,20 +166,20 @@ theorem ratio (s r : ℕ) {m : ℕ} (hm : 0 < m) :
 
 /-- Bounded Sobolev norms on the comparison curve, expressed without
 reference to a cutoff or to the sequence of finite solutions. -/
-def Bounded (U : ℝ → Phase) (T : ℝ) (d : ℕ) :=
-  ∃ A : ℝ, 0 ≤ A ∧ ∀ t, |t| ≤ T → ∃ y, U t = smoother d y ∧ ‖y‖ ≤ A
+def Bounded (U : ℝ → Phase) (T : Slab) (d : ℕ) :=
+  ∃ A : ℝ, 0 ≤ A ∧ ∀ t, t ∈ T.closed → ∃ y, U t = smoother d y ∧ ‖y‖ ≤ A
 
-theorem consistency {U V : ℝ → Phase} {T : ℝ} {r : ℕ} (hr : 0 < r)
-    (cont : ContinuousOn U (Icc (-T) T)) (ok : ∀ t, |t| ≤ T → (U t).fst ∈ chartRegion s C)
-    (reference : ∀ t, |t| ≤ T → ∀ w, symplectic s (V t) w = dH s C (U t) w)
+theorem consistency {U V : ℝ → Phase} {T : Slab} {r : ℕ} (hr : 0 < r)
+    (cont : ContinuousOn U T.closed) (ok : ∀ t, t ∈ T.closed → (U t).fst ∈ chartRegion s C)
+    (reference : ∀ t, t ∈ T.closed → ∀ w, symplectic s (V t) w = dH s C (U t) w)
     (high : Bounded U T (r + loss s)) (speed : Bounded V T r) :
-    ∃ K : ℝ, 0 ≤ K ∧ ∀ᶠ m in atTop, ∀ t, |t| ≤ T →
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ᶠ m in atTop, ∀ t, t ∈ T.closed →
       ‖rhs s C m (U t) - V t‖ ≤ TorusTail.tail r m * K := by
-  have mem (t : ℝ) (ht : |t| ≤ T) :=
+  have mem (t : ℝ) (ht : t ∈ T.closed) :=
     TorusLegendre.inside s C (x := U t) (ok t ht)
   obtain ⟨ρ,hρ,near⟩ := tubePath _ s cont mem
   obtain ⟨L,hL,lip⟩ := gradientBound s C (isCompact_Icc.image_of_continuousOn cont)
-    (by rintro _ ⟨t,ht,rfl⟩; exact mem t (abs_le.mpr ht))
+    (by rintro _ ⟨t,ht,rfl⟩; exact mem t ht)
   obtain ⟨A,hA,a⟩ := high
   obtain ⟨B,hB,b⟩ := speed
   have hu := unitPos
@@ -196,7 +198,7 @@ theorem consistency {U V : ℝ → Phase} {T : ℝ} {r : ℕ} (hr : 0 < r)
     rw [partialSum,ey]
     exact (projection hm _ _).trans ((mul_le_mul_of_nonneg_left hy (hp _)).trans (le_of_lt low))
   have e := compare s C chart (reference t ht)
-  have d := diff (U t) ⟨t,abs_le.mp ht,rfl⟩
+  have d := diff (U t) ⟨t,ht,rfl⟩
   have lower : ‖TorusModes.filter m (U t) - U t‖ ≤ TorusTail.tail (r + loss s) m * A := by
     rw [ey]
     exact (cutoff hm _ _).trans (mul_le_mul_of_nonneg_left hy (hp _))

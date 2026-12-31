@@ -6,6 +6,7 @@ finite Hamiltonian by the chain rule. The reference curve is absent. -/
 noncomputable section
 @[expose] public section
 namespace Gravity.TorusEquation
+variable {profile : TorusScheme.Profile} [TorusScheme.Coding profile]
 open TorusModes TorusEmbedding TorusScheme SpinRealization LegendreFlow Realization
 open scoped Topology ContDiff RealInnerProductSpace
 
@@ -66,8 +67,8 @@ def drift (m : ℕ) (y : Phase) : Phase :=
      extend m (fun i => symbol m i.val * factor 1 i.val * factor (2*s) i.val * force s v l x i.val))
 
 theorem weak {m : ℕ} {z u : Modes m} (hz : z ∈ domain (model s v l) s m)
-    (ham : ∀ w, (chart m).form u w =
-      fderiv ℝ (restricted (scheme s v l) m) z w) (y : Phase) (hy : hard m y = y) :
+    (ham : ∀ w, (inner ℂ u w).im =
+      fderiv ℝ (energy (model s v l) ∘ filtered s m) z w) (y : Phase) (hy : hard m y = y) :
     symplectic s (embed s m u) y =
       pair s (cut m y.snd) (v (filtered s m z)) -
       variation (model s v l) (filtered s m z) (cut m y.fst,0) := by
@@ -83,8 +84,8 @@ theorem weak {m : ℕ} {z u : Modes m} (hz : z ∈ domain (model s v l) s m)
 
 
 theorem coefficients {m : ℕ} {z u : Modes m} (hz : z ∈ domain (model s v l) s m)
-    (ham : ∀ w, (chart m).form u w =
-      fderiv ℝ (restricted (scheme s v l) m) z w) (i : low m) :
+    (ham : ∀ w, (inner ℂ u w).im =
+      fderiv ℝ (energy (model s v l) ∘ filtered s m) z w) (i : low m) :
     (embed s m u).fst i.val = symbol m i.val * factor 1 i.val * v (filtered s m z) i.val ∧
     (embed s m u).snd i.val = symbol m i.val * factor 1 i.val * factor (2*s) i.val *
       force s v l (filtered s m z) i.val := by
@@ -120,8 +121,8 @@ theorem coefficients {m : ℕ} {z u : Modes m} (hz : z ∈ domain (model s v l) 
     ring
 
 theorem equation {m : ℕ} {z u : Modes m} (hz : z ∈ domain (model s v l) s m)
-    (ham : ∀ w, (chart m).form u w =
-      fderiv ℝ (restricted (scheme s v l) m) z w) :
+    (ham : ∀ w, (inner ℂ u w).im =
+      fderiv ℝ (energy (model s v l) ∘ filtered s m) z w) :
     embed s m u = drift s v l m (embed s m z) := by
   apply (WithLp.prodContinuousLinearEquiv 2 ℝ H H).injective
   apply Prod.ext
@@ -139,9 +140,9 @@ theorem equation {m : ℕ} {z u : Modes m} (hz : z ∈ domain (model s v l) s m)
     · intro j hj
       exact (outside _ _ _ hj).trans (outside _ _ _ hj).symm
 
-theorem evolution {m : ℕ} {Z : ℝ → Modes m} {T t : ℝ}
+theorem evolution {m : ℕ} {Z : ℝ → Modes m} {T : Slab} {t : ℝ}
     (path : Trajectory (chart m) (domain (model s v l) s m)
-      (restricted (scheme s v l) m) Z T) (ht : |t| ≤ T) :
+      (restricted (scheme s v l) m) Z T) (ht : t ∈ T.closed) :
     HasDerivAt (fun a => embed s m (Z a)) (drift s v l m (embed s m (Z t))) t := by
   obtain ⟨inside,u,dev,ham⟩ := path t ht
   exact ((embed s m).hasFDerivAt.comp_hasDerivAt t dev).congr_deriv (equation s v l inside ham)

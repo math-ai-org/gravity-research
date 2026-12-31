@@ -47,11 +47,11 @@ theorem bound {B : ℝ} {u v : E} {S R : Op E} (hb : 0 ≤ B) (s : System S R u 
   push_cast
   linarith
 
-theorem uniqueness {B T : ℝ} {U W : ℝ → E} {S R : ℝ → Op E} (hb : 0 ≤ B)
-    (init : U 0 = 0) (du : ∀ t, |t| ≤ T → HasDerivAt U (W t) t)
-    (ds : ∀ t, |t| ≤ T → HasDerivAt S (R t) t)
-    (sys : ∀ t, |t| ≤ T → System (S t) (R t) (U t) (W t) B)
-    (t : ℝ) (ht : |t| ≤ T) : U t = 0 := by
+theorem uniqueness {B : ℝ} {T : Slab} {U W : ℝ → E} {S R : ℝ → Op E} (hb : 0 ≤ B)
+    (init : U 0 = 0) (du : ∀ t, t ∈ T.closed → HasDerivAt U (W t) t)
+    (ds : ∀ t, t ∈ T.closed → HasDerivAt S (R t) t)
+    (sys : ∀ t, t ∈ T.closed → System (S t) (R t) (U t) (W t) B)
+    (t : ℝ) (ht : t ∈ T.closed) : U t = 0 := by
   have est := SpinDynamics.both (F := fun s => energy (S s) (U s))
     (G := fun s => changeRate (S s) (R s) (U s) (W s)) (K := 3*B^2+4*B) (by positivity)
     (fun s hs => differentiate (du s hs) (ds s hs) (sys s hs).sym)
@@ -114,25 +114,25 @@ theorem initial {z : Jet} {g : ℝ} (r : Reduced z g)
 /-- The source is the full wave expression, prior to applying the
 differentiated equations. This is the point at which the concrete wave
 reduction and its norm estimates are needed. -/
-theorem constrained {g B T : ℝ} (z : ℝ → X → Jet) (U W : ℝ → E) (S R : ℝ → Op E)
+theorem constrained {g B : ℝ} {T : Slab} (z : ℝ → X → Jet) (U W : ℝ → E) (S R : ℝ → Op E)
     (hb : 0 ≤ B)
-    (reduced : ∀ t, |t| ≤ T → ∀ x, Reduced (z t x) g)
+    (reduced : ∀ t, t ∈ T.closed → ∀ x, Reduced (z t x) g)
     (gauge0 : ∀ x, (z 0 x).C = 0)
     (tangent : ∀ x i, i ≠ 0 → ∀ j, (z 0 x).D i j = 0)
     (constraint : ∀ x b, reverse (ricci (z 0 x).metric₂) 0 b = g^2 * stress (z 0 x).p 0 b)
-    (faithful : ∀ t, |t| ≤ T → (U t = 0 ↔ ∀ x, (z t x).C = 0 ∧ (z t x).D = 0))
-    (du : ∀ t, |t| ≤ T → HasDerivAt U (W t) t)
-    (ds : ∀ t, |t| ≤ T → HasDerivAt S (R t) t)
+    (faithful : ∀ t, t ∈ T.closed → (U t = 0 ↔ ∀ x, (z t x).C = 0 ∧ (z t x).D = 0))
+    (du : ∀ t, t ∈ T.closed → HasDerivAt U (W t) t)
+    (ds : ∀ t, t ∈ T.closed → HasDerivAt S (R t) t)
     (inject : ℝ → (X → Vec) → E) (zero : ∀ t, inject t 0 = 0)
-    (system : ∀ t, |t| ≤ T → System (S t) (R t) (U t)
+    (system : ∀ t, t ∈ T.closed → System (S t) (R t) (U t)
       (W t - inject t (fun x => source (z t x))) B)
-    (t : ℝ) (ht : |t| ≤ T) (x : X) :
+    (t : ℝ) (ht : t ∈ T.closed) (x : X) :
     (z t x).C = 0 ∧ (z t x).D = 0 ∧
     ∀ a b, reverse (ricci (z t x).metric₂) a b = g^2 * stress (z t x).p a b := by
-  have h0 : |(0:ℝ)| ≤ T := by rw [abs_zero]; exact (abs_nonneg _).trans ht
+  have h0 : 0 ∈ T.closed := T.zero
   have init : U 0 = 0 := (faithful 0 h0).mpr fun y =>
     ⟨gauge0 y, initial (reduced 0 h0 y) (gauge0 y) (tangent y) (constraint y)⟩
-  have sys (s : ℝ) (hs : |s| ≤ T) : System (S s) (R s) (U s) (W s) B := by
+  have sys (s : ℝ) (hs : s ∈ T.closed) : System (S s) (R s) (U s) (W s) B := by
     have h := system s hs
     rw [show (fun y => source (z s y)) = 0 from funext fun y => homogeneous (reduced s hs y),
       zero, sub_zero] at h

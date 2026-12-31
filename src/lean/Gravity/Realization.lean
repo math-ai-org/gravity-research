@@ -40,10 +40,10 @@ variable {L : Model E Q P W} (S : Scheme L X σ)
 
 def restricted (m : ℕ) := energy L ∘ (S.filter m).comp (S.embed m)
 
-def Stationary (L : Model E Q P W) (U V : ℝ → E) (T : ℝ) :=
-  (∀ t, |t| < T → L.incl (L.position (V t)) = L.velocity (U t) ∧
+def Stationary (L : Model E Q P W) (U V : ℝ → E) (T : Slab) :=
+  (∀ t, t ∈ T.core → L.incl (L.position (V t)) = L.velocity (U t) ∧
     ∀ q, variation L (U t) (q,0) = L.pair (L.momentum (V t)) (L.incl q)) ∧
-  ∀ a b : ℝ, (∀ t ∈ uIcc a b, |t| < T) →
+  ∀ a b : ℝ, (∀ t ∈ uIcc a b, t ∈ T.core) →
     ∀ Y Y' : ℝ → Q, (∀ t ∈ uIcc a b, HasDerivAt Y (Y' t) t) → Y a = 0 → Y b = 0 →
     IntervalIntegrable (fun t => variation L (U t) (Y t,L.incl (Y' t))) volume a b →
     ∫ t in a..b, variation L (U t) (Y t,L.incl (Y' t)) = 0
@@ -53,28 +53,28 @@ the nonlinear remainder, the translation kernel and positivity have to
 be justified for the chosen Sobolev space and Hamiltonian. -/
 theorem variational {ι Ω : Type} [Fintype ι] [MeasurableSpace Ω] (μ : Measure Ω) :
     ∃ D : ∀ m, Device (S.C m) (S.K m) (restricted S m),
-    ∀ (Z : ∀ m, ℝ → X m) (U V : ℝ → E) (T : ℝ)
+    ∀ (Z : ∀ m, ℝ → X m) (U V : ℝ → E) (T : Slab)
       (A R : ℕ → ℝ → SpatialEnergy.Op E) (F : ℕ → ℝ → E) (δ : ℕ → ℝ) (b c d : ℝ),
     0 ≤ b → 0 ≤ c → 0 ≤ d → Tendsto δ atTop (𝓝 0) →
-    (∀ t, |t| < T → HasDerivAt U (V t) t ∧ ContDiffAt ℝ 1 (energy L) (U t) ∧
+    (∀ t, t ∈ T.core → HasDerivAt U (V t) t ∧ ContDiffAt ℝ 1 (energy L) (U t) ∧
       Regular L (U t)) →
     (∀ᶠ m : ℕ in atTop, Trajectory (S.C m) (S.K m) (restricted S m) (Z m) T ∧
-      ∀ s, |s| < T → DifferentiableAt ℝ (energy L) (S.filter m (S.embed m (Z m s)))) →
+      ∀ s, s ∈ T.core → DifferentiableAt ℝ (energy L) (S.filter m (S.embed m (Z m s)))) →
     (∀ᶠ m : ℕ in atTop,
       let e := fun s => S.embed m (Z m s) - U s
       0 ≤ δ m ∧ SpatialEnergy.energy (A m 0) (e 0) ≤ (δ m)^2 ∧
-      ∀ s, |s| ≤ T → HasDerivAt e (F m s) s ∧ HasDerivAt (A m) (R m s) s ∧
+      ∀ s, s ∈ T.closed → HasDerivAt e (F m s) s ∧ HasDerivAt (A m) (R m s) s ∧
         Nonempty (SpatialEnergy.Witness ι Ω μ (S.filter m) (A m s) (R m s)
           (e s) (F m s) b c d m (δ m))) →
     (∀ l : E →L[ℝ] ℝ, ∀ ε : ℝ, 0 < ε →
-      ∀ᶠ m : ℕ in atTop, ∀ᶠ J : ℕ in atTop, ∀ t, |t| ≤ T →
+      ∀ᶠ m : ℕ in atTop, ∀ᶠ J : ℕ in atTop, ∀ t, t ∈ T.closed →
         discrepancy (D m) J (Z m) (l.comp (S.embed m)) (l (U t)) t < ε) ∧
     Stationary L U V T := by
   obtain ⟨D, result⟩ := iterated (E := E) (μ := μ) (ι := ι) S.C S.inverse S.K S.compact
     S.regular (restricted S) S.smooth
   refine ⟨D, ?_⟩
   intro Z U V T A R F δ b c d hb hc hd small reg finite flow
-  have ham (t : ℝ) (ht : |t| < T) (w : E) :
+  have ham (t : ℝ) (ht : t ∈ T.core) (w : E) :
       LegendreFlow.omega L (V t) w = fderiv ℝ (energy L) (U t) w := by
     rw [← S.pair]
     exact HamiltonLimit.hamilton S.C S.K S.B (energy L) S.embed S.filter S.form Z U

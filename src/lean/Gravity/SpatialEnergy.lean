@@ -220,23 +220,23 @@ theorem estimate [CompleteSpace E] {B δ : ℝ} {u w : E} {R : Op E}
     · rw [changeRate,pull,time,energy,pull]
       exact principalRate hm hb hc hd s
 
-theorem uniformWitness [CompleteSpace E] {B δ T : ℝ}
+theorem uniformWitness [CompleteSpace E] {B δ : ℝ} {T : Slab}
     {U W : ℝ → E} {A R : ℝ → Op E}
     (hm : 0 < M) (hb : 0 ≤ B) (hc : 0 ≤ c) (hd : 0 ≤ d) (hδ : 0 ≤ δ)
     (initial : energy (A 0) (U 0) ≤ δ^2)
-    (du : ∀ t, |t| ≤ T → HasDerivAt U (W t) t)
-    (ds : ∀ t, |t| ≤ T → HasDerivAt A (R t) t)
-    (flow : ∀ t, |t| ≤ T → Witness ι Ω μ P (A t) (R t) (U t) (W t) B c d M δ)
-    (t : ℝ) (ht : |t| ≤ T) :
-    ‖U t‖ ≤ δ * Real.sqrt (2 * Real.exp ((exponent ι B c d + 1)*T)) := by
+    (du : ∀ t, t ∈ T.closed → HasDerivAt U (W t) t)
+    (ds : ∀ t, t ∈ T.closed → HasDerivAt A (R t) t)
+    (flow : ∀ t, t ∈ T.closed → Witness ι Ω μ P (A t) (R t) (U t) (W t) B c d M δ)
+    (t : ℝ) (ht : t ∈ T.closed) :
+    ‖U t‖ ≤ δ * Real.sqrt (2 * Real.exp ((exponent ι B c d + 1)*T.radius)) := by
   let F := fun s => energy (A s) (U s) + δ^2
   let G := fun s => changeRate (A s) (R s) (U s) (W s)
   let K := exponent ι B c d
   have hk : 0 ≤ K := by unfold K exponent; positivity
-  have bounds (s : ℝ) (hs : |s| ≤ T) := estimate hm hb hc hd (flow s hs)
-  have pos (s : ℝ) (hs : |s| ≤ T) : 0 ≤ energy (A s) (U s) :=
+  have bounds (s : ℝ) (hs : s ∈ T.closed) := estimate hm hb hc hd (flow s hs)
+  have pos (s : ℝ) (hs : s ∈ T.closed) : 0 ≤ energy (A s) (U s) :=
     (sq_nonneg _).trans (bounds s hs).2.1
-  have val (s : ℝ) (hs : |s| ≤ T) : ‖F s‖ = energy (A s) (U s) + δ^2 :=
+  have val (s : ℝ) (hs : s ∈ T.closed) : ‖F s‖ = energy (A s) (U s) + δ^2 :=
     Real.norm_of_nonneg (add_nonneg (pos s hs) (sq_nonneg _))
   have cmp := SpinDynamics.both (F := F) (G := G) (K := K+1) (by positivity)
     (fun s hs => (differentiate (du s hs) (ds s hs) (bounds s hs).1).add_const _)
@@ -245,22 +245,22 @@ theorem uniformWitness [CompleteSpace E] {B δ T : ℝ}
       refine (bounds s hs).2.2.trans ?_
       change K * _ + _ ≤ _
       linarith [pos s hs, mul_nonneg hk (sq_nonneg δ)]) t ht
-  rw [val t ht, val 0 (by rw [abs_zero]; exact (abs_nonneg _).trans ht)] at cmp
-  have est : ‖U t‖^2 ≤ δ^2 * (2 * Real.exp ((K+1)*T)) := by
+  rw [val t ht, val 0 T.zero] at cmp
+  have est : ‖U t‖^2 ≤ δ^2 * (2 * Real.exp ((K+1)*T.radius)) := by
     linarith [(bounds t ht).2.1, sq_nonneg δ,
-      mul_le_mul_of_nonneg_right initial (Real.exp_pos ((K+1)*T)).le]
+      mul_le_mul_of_nonneg_right initial (Real.exp_pos ((K+1)*T.radius)).le]
   simpa only [Real.sqrt_mul (sq_nonneg δ), Real.sqrt_sq hδ, Real.sqrt_sq (norm_nonneg _)]
     using Real.sqrt_le_sqrt est
 
-theorem uniform [CompleteSpace E] {B δ T : ℝ}
+theorem uniform [CompleteSpace E] {B δ : ℝ} {T : Slab}
     {U W : ℝ → E} {A R : ℝ → Op E}
     (hm : 0 < M) (hb : 0 ≤ B) (hc : 0 ≤ c) (hd : 0 ≤ d) (hδ : 0 ≤ δ)
     (initial : energy (A 0) (U 0) ≤ δ^2)
-    (du : ∀ t, |t| ≤ T → HasDerivAt U (W t) t)
-    (ds : ∀ t, |t| ≤ T → HasDerivAt A (R t) t)
-    (flow : ∀ t, |t| ≤ T → Slice ι Ω μ P (A t) (R t) (U t) (W t) B c d M δ)
-    (t : ℝ) (ht : |t| ≤ T) :
-    ‖U t‖ ≤ δ * Real.sqrt (2 * Real.exp ((exponent ι B c d + 1)*T)) := by
+    (du : ∀ t, t ∈ T.closed → HasDerivAt U (W t) t)
+    (ds : ∀ t, t ∈ T.closed → HasDerivAt A (R t) t)
+    (flow : ∀ t, t ∈ T.closed → Slice ι Ω μ P (A t) (R t) (U t) (W t) B c d M δ)
+    (t : ℝ) (ht : t ∈ T.closed) :
+    ‖U t‖ ≤ δ * Real.sqrt (2 * Real.exp ((exponent ι B c d + 1)*T.radius)) := by
   exact uniformWitness hm hb hc hd hδ initial du ds
     (fun s hs => .kernel (flow s hs)) t ht
 
