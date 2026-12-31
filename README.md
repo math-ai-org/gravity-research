@@ -1,14 +1,81 @@
 # On Complex Tensor Geometry of Information and Gravity
 
-**Math-AI** · 30 December 2026 · [Project page](https://math-ai-org.github.io/gravity-research/) · [Preprint (PDF, 34 pages)](gravity.pdf)
+**Math-AI** · 30 December 2026 · [Paper (PDF, 34 pages)](gravity.pdf) · [Project page](https://math-ai-org.github.io/gravity-research/) · [Source guide](src/README.md)
 
-The paper constructs a finite spin Hamiltonian for a metric coupled to a massless scalar on a three-torus. At fixed spatial resolution, the error in each decoded observable scales as $J^{-1/2}$ with the number of copies $J$. Removing the spatial cutoff then recovers the classical Einstein–scalar equations on a smooth interval of regular harmonic evolution.
+We construct a family of finite spin systems in which a massless scalar field and the geometry it curves evolve together. At each spatial cutoff and copy number, **the same time-independent spin Hamiltonian works for different initial data**. The data determine the spin preparation. In the limit, the energy cost of perturbing the scalar lets us measure all ten components of the spacetime metric.
 
-## Reproducing the results
+[Theorem 1.1](https://math-ai-org.github.io/gravity-research/gravity.pdf#page=2) gives convergence to the nonlinear classical equations
 
-The [source guide](src/README.md) maps the numerical checks and Lean proofs to the paper.
+$$
+G_{ab}=8\pi G_{\mathrm N}\left(\partial_a\phi\,\partial_b\phi-\tfrac12 g_{ab}\,g^{cd}\partial_c\phi\,\partial_d\phi\right),
+\qquad \Box_g\phi=0.
+$$
 
-- [Python checks](src/python/) cover the geometry, local action, spin encoding and nonlinear evolution. With Python 3.12 and the [pinned dependencies](src/requirements.txt), run `python3 src/reproduce.py --verbose` from the repository root.
-- [Lean proofs](src/lean/) use the [pinned toolchain](src/lean/lean-toolchain) and Mathlib revision. Run `python3 src/lean/audit.py` to build the project and check axioms and proof dependencies.
+The initial data on the three-torus must be smooth and satisfy the Hamiltonian and momentum constraints. The theorem covers compact intervals of smooth harmonic evolution with positive lapse and positive definite spatial metric.
 
-The [Lean realization theorem](src/lean/Gravity/TorusRealization.lean) is conditional. The operator estimates for the gravitational density, the geometric variation and constraint propagation, and parts of the measurement construction still require [additional proofs](src/README.md#scope-of-the-conditional-theorem).
+## How the construction works
+
+### 1. Read spatial geometry from a complex tensor
+
+Across a chosen cut, the accessible state is $C=\Psi\Psi^\dagger$. For full-rank states, continuity, basis covariance and additivity on independent preparations give a logarithmic spectral reading. For a graph heat kernel, $-\log C$ recovers the weighted Laplacian up to scale and an additive constant. A double commutator removes the constant, and the second moments of the edge weights give the inverse spatial metric. Relative phases in the full state encode the conjugate momentum. [§2.1 and Appendix C](https://math-ai-org.github.io/gravity-research/#tensor)
+
+### 2. Select the local interaction
+
+Spin singlet correlations give a Lorentzian signature on four calibrated probe directions. We assume a smooth, frame-covariant detector sensitive only to closed transports and scalar increments. Joining loops makes its curvature response linear. Nine null-direction tests fix the scalar kinetic term up to normalization. These tests apply throughout the calibrated domain.
+
+Eliminating the auxiliary connection gives the Einstein–Hilbert action with a minimally coupled scalar, up to a boundary term.
+
+$
+S=\int d^4x\,\sqrt{-\det g}\left(B R[g]-\tfrac12 g^{ab}\partial_a\phi\,\partial_b\phi\right).
+$
+
+The gravitational scale $B$ remains free, with $1/(2B)=8\pi G_{\mathrm N}$. Varying the scalar term with respect to the metric gives the stress tensor in the equation above. Varying it with respect to the scalar gives the wave equation. Two boosts of a scalar wave pair independently check the tensor speed and trace coefficient in the weak-field Hamiltonian. [§§2.2–2.4 and Appendices F–I](https://math-ai-org.github.io/gravity-research/#action)
+
+### 3. Encode the Hamiltonian and take two limits
+
+In harmonic coordinates the ten metric components and the scalar give eleven canonical pairs. We filter their Fourier modes at cutoff $M$ and encode the pairs in spin rows. The imaginary part of the Hilbert inner product reproduces the canonical symplectic form. Quantizing the filtered Hamiltonian on averages over $J$ copies fixes the spin couplings, which can be nonlocal.
+
+| Limit | What converges |
+| --- | --- |
+| $J\to\infty$ at fixed $M$ | The error of each decoded observable on the evolving state is $O(J^{-1/2})$. Both the bias and the standard deviation vanish, leaving the filtered Hamiltonian flow. |
+| $M\to\infty$ | For smooth data the fields, gradients and momenta converge faster than any fixed inverse power of $M$ in each fixed spatial Sobolev norm. |
+
+The initial harmonic condition and the four constraints give zero initial data for the gauge vector and its normal derivative. The Bianchi identity and scalar equation then keep the gauge vector zero. This is why the continuum flow satisfies the Einstein equations. The constraints need not hold exactly at finite $M$ or $J$. [§3 and Appendices A–B](https://math-ai-org.github.io/gravity-research/#spins)
+
+### 4. Recover the metric from matter
+
+Apply opposite scalar pulses to separate preparations of the evolved state. Subtract twice the unperturbed energy from the sum of the two measured energies. With the scalar normalization fixed, momentum pulses measure $A_\ast=N/r$, mixed pulses measure the three shift components, and gradient pulses measure the six entries of $D_\ast=Nrq^{-1}$. In three spatial dimensions,
+
+$$
+N=(A_\ast\det D_\ast)^{1/4},\qquad r=N/A_\ast,\qquad q=NrD_\ast^{-1}.
+$$
+
+This recovers the lapse $N$, volume density $r$ and spatial metric $q$. The graph state is constructed from the decoded geometry. Comparing its edge weights with the scalar measurement checks the spatial calibration. The same inverse metric appears in the bracket of two normal displacements. [§4](https://math-ai-org.github.io/gravity-research/#readout)
+
+## What the result leaves open
+
+**Choice of Hamiltonian.** Appendix H.4 constructs two interactions with the same initial spin state, the same eleven initial canonical pairs and the same displacement bracket. On an expanding solution they predict initial scalar accelerations of $-3H$ and $-3H/2$. The null tests distinguish them. Selecting the interaction from information geometry alone remains open.
+
+**Quantum fluctuations.** The limit is classical. The copy error bound depends on spatial resolution. It does not yet control nonzero gravitational fluctuations as the cutoff is removed. [§5](https://math-ai-org.github.io/gravity-research/#scope)
+
+## Reproduce the results
+
+The [Gowdy comparison](https://math-ai-org.github.io/gravity-research/#results) tests the reduced evolution after the copy limit. At harmonic time 0.13 the maximum absolute errors over all eleven canonical pairs are $4.18\times10^{-5}$, $1.74\times10^{-7}$ and $1.85\times10^{-11}$ for cutoffs 3, 5 and 8 respectively. It uses the exact polarized Gowdy solution with a massless scalar in Appendix E.2.
+
+Run the [numerical and symbolic checks](src/python/) from the repository root with Python 3.12.
+
+```sh
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r src/requirements.txt
+python src/reproduce.py --verbose
+```
+
+For the [Lean proofs](src/lean/), use the [pinned Lean toolchain](src/lean/lean-toolchain) and Mathlib revision.
+
+```sh
+python src/lean/audit.py
+(cd src/lean && lake env leanchecker -v Gravity)
+```
+
+Lean verifies the [fixed-resolution copy estimate](src/lean/Gravity/SpinCopy.lean) and a [sufficient copy count](src/lean/Gravity/TorusDecode.lean) as the spatial cutoff grows. The [Lean realization theorem](src/lean/Gravity/TorusRealization.lean) is conditional. The [proof guide](src/README.md#scope-of-the-conditional-theorem) separates the verified estimates from the remaining work on the gravitational density, geometric variation, constraint propagation and measurement construction.
