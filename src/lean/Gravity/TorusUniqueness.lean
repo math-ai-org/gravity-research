@@ -61,20 +61,20 @@ theorem zero (s : Region I X) (a : SplitField I X N β) (ht : t ∈ I)
   by_contra nz
   exact (TorusEnergyBound.positive a (p := (t,z)) ht nz).ne' w
 
-theorem uniqueness (s : Region I X) (a : SplitField I X N β)
+theorem fromSlice (s : Region I X) (a : SplitField I X N β)
     (j : T.closed ⊆ I) (r : ∀ t ∈ I, At f t)
     (law : ∀ p : Event, p.1 ∈ T.core → linearWave X f p)
-    (init : ∀ z, state f (0,z) = 0) (t : ℝ) (ht : t ∈ T.closed) (z : Torus) :
+    {r₀ : ℝ} (hr₀ : r₀ ∈ T.closed) (init : ∀ z, state f (r₀,z) = 0) (t : ℝ) (ht : t ∈ T.closed) (z : Torus) :
     state f (t,z) = 0 := by
   by_cases pt : T.lo < T.hi
   case neg =>
-    have e : t = 0 := by linarith [ht.1,ht.2,T.left,T.right]
+    have e : t = r₀ := by linarith [ht.1,ht.2,hr₀.1,hr₀.2]
     rw [e]
     exact init z
   obtain ⟨K,hK,b⟩ := bound a s j
   let E := integral (current X f 0)
   have d (y : ℝ) (hy : y ∈ T.closed) := conservation (regular s (j hy) (r y (j hy)))
-  have start : E 0 = 0 := by
+  have start : E r₀ = 0 := by
     simp [E,TorusIntegral.integral,value,init,TorusEnergyScale.energyZero]
   let G := integral (divergence (current X f))
   have cg : ContinuousOn G T.closed := by
@@ -96,9 +96,22 @@ theorem uniqueness (s : Region I X) (a : SplitField I X N β)
     apply (estimate s m (r _ m) (fun z => law (u,z) hu)
       (fun z => b (u,z) closed)).trans
     exact mul_le_mul_of_nonneg_left (by rw [Real.norm_eq_abs]; exact le_abs_self _) hK
-  have q := SpinDynamics.both (F := E) (G := G) hK d bound t ht
-  rw [start,norm_zero,zero_mul] at q
-  have u := norm_eq_zero.mp (le_antisymm q (norm_nonneg _))
-  exact zero s a (j ht) (r _ (j ht)) u z
+  let R : Slab := ⟨T.lo-r₀,T.hi-r₀,sub_nonpos.mpr hr₀.1,sub_nonneg.mpr hr₀.2⟩
+  have sub (y : ℝ) (h : y ∈ R.closed) : y+r₀ ∈ T.closed :=
+    ⟨sub_le_iff_le_add.mp h.1,le_sub_iff_add_le.mp h.2⟩
+  have q := SpinDynamics.both (T := R) (F := fun y => E (y+r₀)) (G := fun y => G (y+r₀)) hK
+    (fun y h => by simpa [Function.comp_def] using
+      (d _ (sub y h)).comp y ((hasDerivAt_id' y).add_const r₀))
+    (fun y h => bound _ (sub y h)) (t-r₀)
+    ⟨sub_le_sub ht.1 le_rfl,sub_le_sub ht.2 le_rfl⟩
+  rw [sub_add_cancel,zero_add,start,norm_zero,zero_mul] at q
+  exact zero s a (j ht) (r _ (j ht)) (norm_eq_zero.mp (le_antisymm q (norm_nonneg _))) z
+
+theorem uniqueness (s : Region I X) (a : SplitField I X N β)
+    (j : T.closed ⊆ I) (r : ∀ t ∈ I, At f t)
+    (law : ∀ p : Event, p.1 ∈ T.core → linearWave X f p)
+    (init : ∀ z, state f (0,z) = 0) (t : ℝ) (ht : t ∈ T.closed) (z : Torus) :
+    state f (t,z) = 0 :=
+  fromSlice s a j r law T.zero init t ht z
 
 end Gravity.TorusUniqueness

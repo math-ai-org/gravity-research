@@ -93,25 +93,28 @@ theorem temporalProjection {g : Mat} (s : TorusPivot.Symmetric g) (h : IsUnit g.
   · subst j; simp; ring
   · simp [e,Ne.symm e]
 
-theorem initialTime {κ : ℝ} {X : Field} {N : Torus → ℝ} {β : Torus → Shift}
-    (a : constraints κ X N β) (z : Torus) (b : Vec)
-    (h : TorusADM.Split (G X (0,z)) (N z) (β z))
-    (e : residual κ X (0,z) = temporal b) (j : Index) : b j = 0 := by
-  let g := G X (0,z)
-  have s : TorusPivot.Symmetric g := TorusTetrad.symmetry _
+theorem normalVelocity {g : Mat} {N : ℝ} {β : Shift} (b : Vec)
+    (s : TorusPivot.Symmetric g) (h : TorusADM.Split g N β) (j : Index)
+    (u : projection (normal N β) (reverse g (temporal b)) j = 0) : b j = 0 := by
   have n := h.lapse
-  have v (i : Index) : g⁻¹ 0 i = -(N z)⁻¹ * normal (N z) (β z) i := by
+  have v (i : Index) : g⁻¹ 0 i = -N⁻¹ * normal N β i := by
     rw [TorusADM.inverseTime h s,normal,Pi.smul_apply,smul_eq_mul]
     field_simp
   have k : g⁻¹ 0 0 ≠ 0 := by
     rw [v,normal,Pi.smul_apply,smul_eq_mul,TorusADM.normal,Fin.cons_zero,mul_one]
     exact mul_ne_zero (neg_ne_zero.mpr (inv_ne_zero n.ne')) (inv_ne_zero n.ne')
-  have u := constrained a z j
-  rw [e] at u
   have y := temporalProjection s (TorusADM.invertible h s) b j
   have l : projection (g⁻¹ 0) (reverse g (temporal b)) j =
-      -(N z)⁻¹ * projection (normal (N z) (β z)) (reverse g (temporal b)) j := by
+      -N⁻¹ * projection (normal N β) (reverse g (temporal b)) j := by
     simp only [projection,v,Finset.mul_sum,mul_assoc]
   rw [l,u,mul_zero] at y
   exact (mul_eq_zero.mp ((div_eq_zero_iff.mp y.symm).resolve_right (by norm_num))).resolve_left k
+
+theorem initialTime {κ : ℝ} {X : Field} {N : Torus → ℝ} {β : Torus → Shift}
+    (a : constraints κ X N β) (z : Torus) (b : Vec)
+    (h : TorusADM.Split (G X (0,z)) (N z) (β z))
+    (e : residual κ X (0,z) = temporal b) (j : Index) : b j = 0 := by
+  apply normalVelocity b (TorusTetrad.symmetry _) h j
+  rw [← e]
+  exact constrained a z j
 end Gravity.TorusEinstein

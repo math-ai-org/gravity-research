@@ -58,7 +58,9 @@ A normal pulse displaces a spatial slice. The quantum Fisher information measure
 
 Requiring this at every local analytic constraint solution fixes the quadratic kinetic form, including the relative trace coefficient $-1/2$, under the hypotheses of [Theorem J.3](https://math-ai-org.github.io/gravity-research/gravity.pdf#page=30). Positive scalar energy and positive transverse gravitational energy are separate assumptions.
 
-The same constraints can be read from the negative time derivatives of the momenta conjugate to lapse and shift. The readings agree on harmonic solutions, but their fluctuations can differ. [Theorem J.4](https://math-ai-org.github.io/gravity-research/gravity.pdf#page=32) constructs a family of entangled initial states that suppresses both sets of fluctuations uniformly throughout the evolution. The construction uses the known constraint brackets of the Hamiltonian in Theorem 1.1.
+The ADM constraints and the negative time derivatives of the momenta conjugate to lapse and shift agree on harmonic solutions. Their first variations can differ, so suppressing fluctuations in the constraints alone can leave the clock rates measurable.
+
+For the Hamiltonian of Theorem 1.1, [Theorem J.4](https://math-ai-org.github.io/gravity-research/gravity.pdf#page=32) gives one family of pure initial states that recovers the same classical solution and suppresses both readings. As $J\to\infty$ at fixed $M$ and then $M\to\infty$, the joint Fisher information tends to zero uniformly over the time interval and all pairs of tests in the $H^6$ unit ball. The state is chosen before the observation time and the tests.
 
 ## What the result leaves open
 
@@ -89,7 +91,16 @@ The proof assumes initial data satisfying the ADM constraints and a smooth evolu
 
 The [decoder](src/lean/Gravity/TorusFromData.lean) takes only the coupling, an auxiliary Sobolev order and the initial data. The proof shows that its output agrees with every smooth evolution satisfying those hypotheses. The [flat vacuum example](src/lean/Gravity/TorusVacuum.lean) verifies the hypotheses directly. The [proof guide](src/README.md#theorem-11) maps each part of the theorem to its Lean statements.
 
-For Appendix J, [Equilibrium.lean](src/lean/Gravity/Equilibrium.lean) proves the clock differential, the unequal-time pairing given the equal-time brackets and propagation of the linearized constraints, and the purity identity for the Gaussian covariance. The paper supplies the trace-norm limit and the proof that the spin preparations realize the bound throughout the evolution.
+### Appendix J in Lean
+
+| Result | What the proof establishes |
+| --- | --- |
+| Theorem J.1 | Under the displacement law and analyticity assumptions, the [zero-momentum density](src/lean/Gravity/ClockDegreeUniqueness.lean) determines the Hamiltonian. With the order bound, scalar shift symmetry, energy signs, normalization and preserved momentum readings, [Hamiltonian evolution gives the Einstein–scalar equations](src/lean/Gravity/ClockSpacetimeTheorem.lean) with a possible cosmological term. |
+| Proposition J.2 | [Local mean readings](src/lean/Gravity/ClockStaticCriterion.lean) recover the constraints under concentration. At fixed cutoff, [independent copies](src/lean/Gravity/ClockStaticCopies.lean) retain positive information for a pulse that moves the data. |
+| Theorem J.3 | In the separated class, [weak closure on local analytic solutions](src/lean/Gravity/ClockWaveTheorem.lean) fixes the kinetic form and a common wave coefficient under the theorem’s nondegeneracy hypotheses. [Examples](src/lean/Gravity/ClockShellHessian.lean) show why the energy signs need separate assumptions. |
+| Theorem J.4 | The [local criterion](src/lean/Gravity/ClockStaticClass.lean) gives both directions of the single-time equivalence. For the spin Hamiltonian in Theorem 1.1, [the joint limit](src/lean/Gravity/ClockQuantumLimit.lean) proves field convergence and uniform suppression with the same normalized states. |
+
+The proof derives the [unequal-time pairing](src/lean/Gravity/ClockProbePair.lean) by propagating the linearized constraints. For an [isolated initial slice](src/lean/Gravity/ClockInstantIsotropy.lean) it uses the contracted Bianchi identity and the scalar equation at that time. The [source guide](src/README.md#lean-proofs) traces the estimates through the cutoff, covariance and spin-state construction.
 
 With the [pinned Lean toolchain](src/lean/lean-toolchain) and Mathlib revision, run the axiom and [dependency checks](src/lean/ProofPaths.lean), then replay the library with the kernel checker.
 

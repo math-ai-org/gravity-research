@@ -95,8 +95,9 @@ local instance : Measure.IsAddHaarMeasure (volume : Measure UnitAddCircle) :=
 local instance : IsProbabilityMeasure (volume : Measure UnitAddCircle) :=
   inferInstanceAs (IsProbabilityMeasure AddCircle.haarAddCircle)
 
-theorem separate {f : Torus → ℝ} (c : Continuous f)
-    (h : ∀ g, Test g → ∫ z, g z * f z ∂volume48 = 0) : ∀ z, f z = 0 := by
+theorem separateWaves {f : Torus → ℝ} (c : Continuous f)
+    (h : ∀ k, (∫ z, real k z * f z ∂volume48) = 0 ∧
+      (∫ z, imag k z * f z ∂volume48) = 0) : ∀ z, f z = 0 := by
   let w : C(Torus,ℂ) := ⟨fun z => (f z : ℂ),by fun_prop⟩
   have van (k : K) : (∫ z, mFourier k z * (f z : ℂ)) = 0 := by
     have d : Continuous (fun z => mFourier k z * (f z : ℂ)) := by fun_prop
@@ -105,11 +106,11 @@ theorem separate {f : Torus → ℝ} (c : Continuous f)
     · have a := integral_re e
       simp only [RCLike.re_to_complex,Complex.mul_re,Complex.ofReal_re,Complex.ofReal_im,
         mul_zero,sub_zero] at a
-      exact a.symm.trans (h (real k) (realTest k))
+      exact a.symm.trans (h k).1
     · have a := integral_im e
       simp only [RCLike.im_to_complex,Complex.mul_im,Complex.ofReal_re,Complex.ofReal_im,
         mul_zero,zero_add] at a
-      exact a.symm.trans (h (imag k) (imagTest k))
+      exact a.symm.trans (h k).2
   have eq : w = 0 := by
     apply ContinuousMap.toLp_injective (p := 2) (𝕜 := ℂ) volume
     apply mFourierBasis.repr.injective
@@ -124,4 +125,9 @@ theorem separate {f : Torus → ℝ} (c : Continuous f)
     rfl
   intro z
   exact Complex.ofReal_eq_zero.mp (congrArg (fun g : C(Torus,ℂ) => g z) eq)
+
+theorem separate {f : Torus → ℝ} (c : Continuous f)
+    (h : ∀ g, Test g → ∫ z, g z * f z ∂volume48 = 0) : ∀ z, f z = 0 :=
+  separateWaves c fun k => ⟨h _ (realTest k),h _ (imagTest k)⟩
+
 end Gravity.TorusCharacters

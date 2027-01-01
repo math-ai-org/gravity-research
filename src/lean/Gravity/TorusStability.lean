@@ -62,19 +62,17 @@ structure Control (S R : Op G) (A : Fin 3 → Op G) (b c : ℝ) : Prop where
   positive : ∀ v, ‖v‖^2 ≤ energy S v
   principal : ∀ i, Sym (S * A i)
 
-theorem decomposeAt {m : ℕ} {x y v : Phase} {b c δ : ℝ} {S R : Op G} {A : Fin 3 → Op G}
+/-- Energy estimate for a filtered principal part and an arbitrary
+lower order term. This also applies to a single tangent vector. -/
+theorem principalAt {m : ℕ} {x w : Phase} {b c δ : ℝ} {S R : Op G} {A : Fin 3 → Op G}
     (hm : 0 < m) (p : Control S R A b c)
-    (nonlinear : ‖lift (rhs s C m x - rhs s C m y) -
-      (∑ i, smooth m (A i (derivative i m (lift (x-y)))))‖ ≤ b * ‖x-y‖)
-    (defect : ‖rhs s C m y - v‖ ≤ δ) :
-    Nonempty (Principal (Fin 3) (smooth m) S R (lift (x-y))
-      (lift (rhs s C m x - v)) b (cost c) (2*TorusGradient.unit) m δ) := by
-  let a := lift (rhs s C m x - rhs s C m y) - (∑ i, smooth m (A i (derivative i m (lift (x-y)))))
-  let d := lift (rhs s C m y - v)
+    (small : ‖lift w - (∑ i, smooth m (A i (derivative i m (lift x))))‖ ≤ b * ‖x‖ + δ) :
+    Nonempty (Principal (Fin 3) (smooth m) S R (lift x) (lift w)
+      b (cost c) (2*TorusGradient.unit) m δ) := by
   refine ⟨{
     A := A
     D := fun i => derivative i (2*m)
-    r := a+d
+    r := lift w - (∑ i, smooth m (A i (derivative i m (lift x))))
     comm := fun _ => TorusKernel.filterCommutator hm p.translate _
     grad := fun i => by rw [exactOnBand]; exact bound i m _
     filter := selfAdjoint m
@@ -88,13 +86,25 @@ theorem decomposeAt {m : ℕ} {x y v : Phase} {b c δ : ℝ} {S R : Op G} {A : F
     ibp := fun i => ibp i (2*m) _ _
     space := fun i => (TorusKernel.derivativeCommutator (show 0 < 2*m by omega) i
       (p.product i) _).trans (mul_le_mul_of_nonneg_right (p.budget i) (norm_nonneg _))
-    lower := ?_
+    lower := by rw [iso]; exact small
     equation := ?_ }⟩
-  · rw [iso]
-    exact (norm_add_le a d).trans (add_le_add nonlinear ((iso _).trans_le defect))
-  · simp only [a,d,exactOnBand]
-    simp only [map_sub]
+  simp only [exactOnBand,add_sub_cancel]
+
+theorem decomposeAt {m : ℕ} {x y v : Phase} {b c δ : ℝ} {S R : Op G} {A : Fin 3 → Op G}
+    (hm : 0 < m) (p : Control S R A b c)
+    (nonlinear : ‖lift (rhs s C m x - rhs s C m y) -
+      (∑ i, smooth m (A i (derivative i m (lift (x-y)))))‖ ≤ b * ‖x-y‖)
+    (defect : ‖rhs s C m y - v‖ ≤ δ) :
+    Nonempty (Principal (Fin 3) (smooth m) S R (lift (x-y))
+      (lift (rhs s C m x - v)) b (cost c) (2*TorusGradient.unit) m δ) := by
+  let a := lift (rhs s C m x - rhs s C m y) - (∑ i, smooth m (A i (derivative i m (lift (x-y)))))
+  let d := lift (rhs s C m y - v)
+  apply principalAt hm p
+  have e : lift (rhs s C m x - v) - (∑ i, smooth m (A i (derivative i m (lift (x-y))))) = a+d := by
+    simp only [a,d,map_sub]
     abel
+  rw [e]
+  exact (norm_add_le a d).trans (add_le_add nonlinear ((iso _).trans_le defect))
 
 theorem decompose {m : ℕ} {x y v : Phase} {b c δ : ℝ} (hm : 0 < m) (p : Point s C M m x y b c)
     (defect : ‖rhs s C m y - v‖ ≤ δ) :
